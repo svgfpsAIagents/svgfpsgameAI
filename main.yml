@@ -1,0 +1,52 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  SVG_FILE: particlefighter.svg   # must exist in the repo root (change if your file is named differently)
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Get WebView2 SDK
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2 -OutFile wv2.zip
+          Expand-Archive wv2.zip wv2 -Force
+
+      - name: Embed SVG into svg_data.h
+        shell: python
+        run: |
+          import os
+          d = open(os.environ['SVG_FILE'], 'rb').read()
+          with open('svg_data.h', 'w') as f:
+              f.write('#pragma once\nstatic const unsigned char svg_data[] = {\n')
+              for i in range(0, len(d), 24):
+                  f.write(','.join(str(b) for b in d[i:i+24]) + ',\n')
+              f.write('0};\nstatic const unsigned int svg_len = %d;\n' % len(d))
+          print('Embedded', len(d), 'bytes')
+
+      - name: Compile
+        shell: cmd
+        run: >
+          cl /nologo /O2 /EHsc /MT /std:c++17 /DUNICODE /D_UNICODE
+          /I"wv2\build\native\include" main.cpp /Fe:ParticleFighters.exe
+          /link /SUBSYSTEM:WINDOWS /LIBPATH:"wv2\build\native\x64" WebView2LoaderStatic.lib
+          user32.lib ole32.lib shell32.lib shlwapi.lib advapi32.lib version.lib
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: ParticleFighters-exe
+          path: ParticleFighters.exe
