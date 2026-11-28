@@ -101,6 +101,12 @@ static void InitWebView() {
                         }).Get(), &t);
 
                     Resize();
+                    g_view->add_NavigationCompleted(
+                        Callback<ICoreWebView2NavigationCompletedEventHandler>(
+                        [](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs*) -> HRESULT {
+                            if (g_ctrl) g_ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                            return S_OK;
+                        }).Get(), &t);
                     g_view->Navigate(L"https://particlefighters.local/index.svg");
                     return S_OK;
                 }).Get());
@@ -117,6 +123,7 @@ static void InitWebView() {
 static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_SIZE: Resize(); return 0;
+    case WM_ACTIVATE: if (LOWORD(w) != WA_INACTIVE && g_ctrl) g_ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); return 0;
     case WM_SETFOCUS: if (g_ctrl) g_ctrl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
