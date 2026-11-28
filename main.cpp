@@ -67,7 +67,8 @@ static void InitWebView() {
                     s->put_AreDevToolsEnabled(FALSE);
                     s->put_IsStatusBarEnabled(FALSE);
                     s->put_IsZoomControlEnabled(FALSE);
-                    s->put_AreBrowserAcceleratorKeysEnabled(FALSE);
+                    ComPtr<ICoreWebView2Settings3> s3;
+                    if (SUCCEEDED(s.As(&s3))) s3->put_AreBrowserAcceleratorKeysEnabled(FALSE);
 
                     // Serve the embedded SVG from memory
                     g_view->AddWebResourceRequestedFilter(L"https://particlefighters.local/*",
