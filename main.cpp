@@ -222,12 +222,17 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 
 int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR, int show) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    WNDCLASSW wc = {};
+    WNDCLASSEXW wc = { sizeof(wc) };
     wc.lpfnWndProc = WndProc; wc.hInstance = hi; wc.lpszClassName = L"PFWrap";
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = CreateSolidBrush(RGB(3, 6, 10));
-    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
-    RegisterClassW(&wc);
+    // "ZIZ" icon is embedded as resource #1 (see app.rc / icon.ico built in the workflow)
+    wc.hIcon = (HICON)LoadImageW(hi, MAKEINTRESOURCEW(1), IMAGE_ICON,
+        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR);
+    wc.hIconSm = (HICON)LoadImageW(hi, MAKEINTRESOURCEW(1), IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
+    if (!wc.hIcon) wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    RegisterClassExW(&wc);
     g_hwnd = CreateWindowExW(0, L"PFWrap", L"PARTICLE FIGHTERS", WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 1280, 800, nullptr, nullptr, hi, nullptr);
     ShowWindow(g_hwnd, show); UpdateWindow(g_hwnd);

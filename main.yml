@@ -37,11 +37,85 @@ jobs:
               f.write('0};\nstatic const unsigned int svg_len = %d;\n' % len(d))
           print('Embedded', len(d), 'bytes')
 
+      - name: Generate ZIZ icon
+        shell: python
+        run: |
+          import struct, zlib
+          S = 256; SS = 3
+          BG=(6,18,28); EDGE=(25,240,255); FG=(25,240,255)
+          def inpoly(px, py, poly):
+              inside = False; n = len(poly); j = n - 1
+              for i in range(n):
+                  xi, yi = poly[i]; xj, yj = poly[j]
+                  if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi) + xi:
+                      inside = not inside
+                  j = i
+              return inside
+          def rrect(px, py, inset, r):
+              x0 = y0 = inset; x1 = y1 = S - inset; r = max(r - inset, 1)
+              if px < x0 or px > x1 or py < y0 or py > y1: return False
+              cx = min(max(px, x0 + r), x1 - r); cy = min(max(py, y0 + r), y1 - r)
+              return (px - cx) ** 2 + (py - cy) ** 2 <= r * r
+          w, t, h, gap = 56, 18, 100, 12
+          x0 = (S - (3 * w + 2 * gap)) / 2; y0 = (S - h) / 2; y1 = y0 + h
+          def Z(x):
+              k = 1.4 * t
+              return [(x,y0),(x+w,y0),(x+w,y0+t),(x+k,y1-t),(x+w,y1-t),(x+w,y1),(x,y1),(x,y1-t),(x+w-k,y0+t),(x,y0+t)]
+          def I(x):
+              a = x + w/2 - t/2; b = x + w/2 + t/2
+              return [(x,y0),(x+w,y0),(x+w,y0+t),(b,y0+t),(b,y1-t),(x+w,y1-t),(x+w,y1),(x,y1),(x,y1-t),(a,y1-t),(a,y0+t),(x,y0+t)]
+          polys = [Z(x0), I(x0 + w + gap), Z(x0 + 2 * (w + gap))]
+          img = []
+          for y in range(S):
+              row = []
+              for x in range(S):
+                  acc = [0, 0, 0, 0]
+                  for sy in range(SS):
+                      for sx in range(SS):
+                          px = x + (sx + .5) / SS; py = y + (sy + .5) / SS
+                          if not rrect(px, py, 0, 48): c = (0, 0, 0, 0)
+                          elif any(inpoly(px, py, p) for p in polys): c = FG + (255,)
+                          elif not rrect(px, py, 9, 48): c = EDGE + (255,)
+                          else: c = BG + (255,)
+                          a = c[3]; acc[0] += c[0]*a; acc[1] += c[1]*a; acc[2] += c[2]*a; acc[3] += a
+                  n = SS * SS
+                  a = acc[3]
+                  row.append((acc[0]//a, acc[1]//a, acc[2]//a, a//n) if a else (0, 0, 0, 0))
+              img.append(row)
+          def down(im, f):
+              out = []
+              for y in range(0, S, f):
+                  r = []
+                  for x in range(0, S, f):
+                      px = [im[y+j][x+i] for j in range(f) for i in range(f)]
+                      a = sum(p[3] for p in px)
+                      r.append((sum(p[0]*p[3] for p in px)//a, sum(p[1]*p[3] for p in px)//a, sum(p[2]*p[3] for p in px)//a, a//len(px)) if a else (0,0,0,0))
+                  out.append(r)
+              return out
+          def png(im):
+              h_ = len(im); w_ = len(im[0])
+              raw = b''.join(b'\x00' + b''.join(bytes(p) for p in r) for r in im)
+              def ch(tag, d): return struct.pack('>I', len(d)) + tag + d + struct.pack('>I', zlib.crc32(tag + d) & 0xffffffff)
+              return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w_, h_, 8, 6, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 9)) + ch(b'IEND', b'')
+          frames = [(256, img)] + [(S // f, down(img, f)) for f in (2, 4, 8, 16)]
+          pngs = [(sz, png(im)) for sz, im in frames]
+          out = struct.pack('<HHH', 0, 1, len(pngs)); off = 6 + 16 * len(pngs); body = b''
+          for sz, d in pngs:
+              out += struct.pack('<BBBBHHII', sz % 256, sz % 256, 0, 0, 1, 32, len(d), off + len(body)); body += d
+          open('icon.ico', 'wb').write(out + body)
+          open('app.rc', 'w').write('1 ICON "icon.ico"\n')
+          open('preview.png','wb').write(pngs[0][1])
+          print('icon.ico written', len(out + body), 'bytes')
+
+      - name: Build icon resource
+        shell: cmd
+        run: rc /nologo app.rc
+
       - name: Compile
         shell: cmd
         run: >
           cl /nologo /O2 /EHsc /MT /std:c++17 /DUNICODE /D_UNICODE
-          /I"wv2\build\native\include" main.cpp /Fe:ParticleFighters.exe
+          /I"wv2\build\native\include" main.cpp app.res /Fe:ParticleFighters.exe
           /link /SUBSYSTEM:WINDOWS /LIBPATH:"wv2\build\native\x64" WebView2LoaderStatic.lib
           user32.lib gdi32.lib ole32.lib shell32.lib shlwapi.lib advapi32.lib version.lib
 
