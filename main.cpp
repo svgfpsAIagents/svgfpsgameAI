@@ -6,6 +6,7 @@
 #include <string>
 #include "WebView2.h"
 #include "svg_data.h"
+#pragma comment(lib, "gdi32.lib")
 
 using namespace Microsoft::WRL;
 
