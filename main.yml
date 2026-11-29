@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  SVG_FILE: particlefighter.svg   # must exist in the repo root (change if your file is named differently)
+  SVG_FILE: particlefps.svg   # must exist in the repo root (change if your file is named differently)
 
 jobs:
   build:
@@ -115,12 +115,12 @@ jobs:
         shell: cmd
         run: >
           cl /nologo /O2 /EHsc /MT /std:c++17 /DUNICODE /D_UNICODE
-          /I"wv2\build\native\include" main.cpp app.res /Fe:ParticleFighters.exe
+          /I"wv2\build\native\include" main.cpp app.res /Fe:ParticleFps.exe  # must exist in the repo root (change if your file is named differently)
           /link /SUBSYSTEM:WINDOWS /LIBPATH:"wv2\build\native\x64" WebView2LoaderStatic.lib
           user32.lib gdi32.lib ole32.lib shell32.lib shlwapi.lib advapi32.lib version.lib
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: ParticleFighters-exe
-          path: ParticleFighters.exe
+          name: ParticleFps-exe
+          path: ParticleFps.exe
