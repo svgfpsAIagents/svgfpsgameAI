@@ -930,15 +930,48 @@ function hurtPlayer(d){const p=PL.Pl,H=PL.Hp;if(p.dead||p.inv>0)return;
  if(H.hp<=0){p.dead=true;G.msg='YOU DIED · PRESS R';G.msgT=999;}}
 function aimPoint(){const c=CAMS,d=c.dir;for(let t=1.5;t<70;t+=.6){const x=c.eye[0]+d[0]*t,y=c.eye[1]+d[1]*t,z=c.eye[2]+d[2]*t;if(y<0)return[x,0,z];if(inCol(x,y,z))return[x,y,z];
   for(const e of world.q('AI'))if(!e.AI.dead&&hypot(x-e.T.x,z-e.T.z)<.55*e.sc&&y>e.T.y&&y<e.T.y+1.9*e.sc)return[x,y,z];}return[c.eye[0]+d[0]*70,c.eye[1]+d[1]*70,c.eye[2]+d[2]*70];}
-const PAD={ix:0,iz:0,lx:0,ly:0,prev:[]};
+const PAD={ix:0,iz:0,lx:0,ly:0,prev:[],sel:0,h:{}};
+// ---- GAMEPAD: A/X-button starts the game ONCE at boot, then normal play. MENU button opens/closes the TOOLS menu (pauses the game); D-pad moves, A/X selects ----
+function padDlgOpen(){for(const k in PXD){const d=PXD[k];if(d&&d.fo&&d.fo.style.display!=='none')return true;}return false;}
+function padDlgClose(){for(const k in PXD){const d=PXD[k];if(d&&d.fo&&d.fo.style.display!=='none')d.close();}}
+function padMenuSet(open){
+ if(open&&!G.padMenu){G.padMenu=true;G.paused=true;if(!G.toolsOpen)toggleTools();for(const k in KEY)KEY[k]=false;MB[0]=MB[1]=MB[2]=false;}
+ else if(!open&&G.padMenu){G.padMenu=false;G.paused=false;if(G.toolsOpen)toggleTools();}}
+function padFrame(dt){if(G.padMenu&&!G.toolsOpen){G.padMenu=false;G.paused=false;}pollPad(dt);G.padDone=true;}
 function pollPad(dt){const l=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const x of l)if(x&&x.connected){g=x;break;}PAD.ix=PAD.iz=PAD.lx=PAD.ly=0;PAD.lt=0;PAD.lb=0;if(!g){PAD.prev=[];return;}
- const dz=v=>abs(v)<.18?0:v,b=g.buttons.map(x=>x.pressed||x.value>.6),pr=i=>b[i]&&!PAD.prev[i];PAD.ix=dz(g.axes[0]||0);PAD.iz=-dz(g.axes[1]||0);PAD.lx=dz(g.axes[2]||0);PAD.ly=dz(g.axes[3]||0);PAD.lt=g.buttons[6]?g.buttons[6].value:0;PAD.lb=b[4]?1:0;
- MB[0]=MB[0]||b[7];MB[2]=MB[2]||b[6];if(!b[7]&&PAD.prev[7])MB[0]=false;if(!b[6]&&PAD.prev[6])MB[2]=false;
+ const dz=v=>abs(v)<.18?0:v,b=g.buttons.map(x=>x.pressed||x.value>.6),pr=i=>b[i]&&!PAD.prev[i],
+  rp=i=>{if(!b[i]){PAD.h[i]=0;return false;}if(!PAD.prev[i]){PAD.h[i]=0;return true;}PAD.h[i]=(PAD.h[i]||0)+(dt||.016);if(PAD.h[i]>.4){PAD.h[i]-=.12;return true;}return false;};
+ // triggers can never stick: release is always processed
+ if(!b[7]&&PAD.prev[7])MB[0]=false;if(!b[6]&&PAD.prev[6])MB[2]=false;
+ // ---- BOOT SEQUENCE: handled entirely by the pad, nothing leaks into gameplay ----
+ if(!G.started){
+  if(G.boot===0){if(b.some((v,i)=>v&&!PAD.prev[i]))gotoBoot(1);}
+  else if(G.boot===1){if(pr(0)||pr(9)){G.pwBuf='Ali';submitPw();}}
+  else if(G.boot===2){
+   if(pr(0)||pr(9))startGame();   // A / X-button (or MENU) starts the game; from the next frame the coded controls take over
+   else{if(pr(14))setSuit((G.suit+SUIT.length-1)%SUIT.length);if(pr(15))setSuit((G.suit+1)%SUIT.length);if(pr(3)&&!G.building)loadMap(1-G.map);}}
+  PAD.prev=b;return;}
+ // ---- MENU button (Xbox Menu · DualSense Options · Joy-Con +): opens / closes the menu and pauses / resumes ----
+ if(pr(9)){if(padDlgOpen())padDlgClose();padMenuSet(!G.padMenu);}
+ if(G.padMenu){
+  const T=H.TOOLS,n=T?T.length:0,up=rp(12),dn=rp(13),lf=rp(14),rt=rp(15);
+  if(padDlgOpen()){if(pr(1))padDlgClose();}   // B / O closes an open dialog
+  else if(n){let s=PAD.sel;
+   if(up){if(s-2>=0)s-=2;else{let q=n-1;while(q%2!==s%2)q--;s=q;}}
+   if(dn){if(s+2<n)s+=2;else s=s%2;}
+   if(lf||rt){s=(s%2===0)?Math.min(s+1,n-1):s-1;}
+   if(s!==PAD.sel){PAD.sel=s;AU.sfx('pick',.25);}
+   if(pr(0)){const t=T[PAD.sel];try{t[2]();}catch(err){console.error(err);}if(G.padMenu)G.paused=true;}}
+  PAD.prev=b;return;}
+ // ---- IN-GAME: the coded controls, unchanged ----
+ if(PL&&PL.Pl.dead&&pr(0))PR.KeyR=1;   // A / X-button restarts after death
+ PAD.ix=dz(g.axes[0]||0);PAD.iz=-dz(g.axes[1]||0);PAD.lx=dz(g.axes[2]||0);PAD.ly=dz(g.axes[3]||0);PAD.lt=g.buttons[6]?g.buttons[6].value:0;PAD.lb=b[4]?1:0;
+ MB[0]=MB[0]||b[7];MB[2]=MB[2]||b[6];
  if(pr(0))PR.Space=1;if(pr(1))PR.ShiftLeft=1;if(pr(2))PR.KeyE=1;if(pr(3))PR.KeyQ=1;if(pr(5)||pr(8))G.fp=!G.fp;
- if(pr(9)){if(G.boot===0)gotoBoot(1);else if(G.boot===1){G.pwDone=true;G.boot=2;}else if(!G.started)startGame();else G.paused=!G.paused;}PAD.prev=b;}
+ PAD.prev=b;}
 function playerSys(dt){const e=PL,T=e.T,p=e.Pl,SU=SUIT[G.suit],ind=MAPD.ind;
  if(p.dead){if(PR.KeyR)restart();return;}
- pollPad(dt);p.yaw+=((KEY.ArrowLeft?1:0)-(KEY.ArrowRight?1:0))*2.2*dt-PAD.lx*2.6*dt;p.pit=clamp(p.pit+((KEY.ArrowUp?1:0)-(KEY.ArrowDown?1:0))*1.6*dt-PAD.ly*1.8*dt,-1.2,1.25);
+ if(!G.padDone)pollPad(dt);p.yaw+=((KEY.ArrowLeft?1:0)-(KEY.ArrowRight?1:0))*2.2*dt-PAD.lx*2.6*dt;p.pit=clamp(p.pit+((KEY.ArrowUp?1:0)-(KEY.ArrowDown?1:0))*1.6*dt-PAD.ly*1.8*dt,-1.2,1.25);
  T.yaw=p.yaw; // body faces the look direction (fixes the 3rd-person one-direction pose)
  const fx=sin(p.yaw),fz=cos(p.yaw),rx=-fz,rz=fx;let ix=(KEY.KeyD?1:0)-(KEY.KeyA?1:0)+PAD.ix+TOUCH.jx,iz=(KEY.KeyW?1:0)-(KEY.KeyS?1:0)+PAD.iz+TOUCH.jz;const il=max(1,hypot(ix,iz));
  p.fcd-=dt;p.mcd-=dt;p.dcd-=dt;p.inv-=dt;p.ct-=dt;p.aim=max(0,p.aim-dt*2.5);p.rec=max(0,p.rec-dt*6);
@@ -1780,7 +1813,7 @@ function buildHUD(w,h){const r=$('hud');r.textContent='';const bh=h*.1;
   ['EMOJI','EMOJI 3D',()=>{PXset(4);}],['EMJ','IMPORT EMOJI',()=>{openEmoji();},1],
   ['SAVE','SAVE LOOK',()=>{saveLook();}],['LDS','LOAD SAVED',()=>{loadLook();}],
   ['LDF','LOAD FILE',()=>{pickFiles('.json,application/json',false,f=>loadLookFile(f[0]));},1],['PNG','SNAPSHOT PNG',()=>{PX.snap=1;}]];
- H.tools.textContent='';el('rect',{x:12,y:bh+8,width:222,height:64+Math.ceil(TOOLS.length/2)*28,fill:'rgba(4,6,10,.93)',stroke:'rgba(200,210,215,.4)','stroke-width':1.5},H.tools);
+ H.tools.textContent='';el('rect',{x:12,y:bh+8,width:222,height:80+Math.ceil(TOOLS.length/2)*28,fill:'rgba(4,6,10,.93)',stroke:'rgba(200,210,215,.4)','stroke-width':1.5},H.tools);
  el('text',{x:22,y:bh+28,class:'mid',text:'TOOLS · FUNCTIONS'},H.tools);
  el('text',{x:226,y:bh+28,'text-anchor':'end',class:'tl',text:'✕'},H.tools);
  const closeG=el('g',{'pointer-events':'all',style:'cursor:pointer'},H.tools);el('rect',{x:212,y:bh+14,width:18,height:18,fill:'transparent'},closeG);
@@ -1790,6 +1823,8 @@ function buildHUD(w,h){const r=$('hud');r.textContent='';const bh=h*.1;
   H.tstate[t[0]]=el('text',{x:bx+49,y:by+21,'text-anchor':'middle',class:'tl',fill:'#d9b45a','font-size':'8px',text:''},g);
   const uc=t[3];g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!uc)t[2]();});if(uc)g.addEventListener('click',e=>{e.stopPropagation();t[2]();});});
  el('text',{x:22,y:bh+42+Math.ceil(TOOLS.length/2)*28+4,class:'dim',text:'T KEY / ✕ CLOSES THIS PANEL'},H.tools);
+ el('text',{x:22,y:bh+42+Math.ceil(TOOLS.length/2)*28+18,class:'dim',text:'PAD: MENU BTN OPENS/CLOSES · D-PAD · A/✕'},H.tools);
+ H.TOOLS=TOOLS;H.tsel=el('rect',{x:22,y:bh+42,width:98,height:24,fill:'none',stroke:'#d9b45a','stroke-width':2.5,'pointer-events':'none',style:'display:none'},H.tools);
  H.tbtn=el('g',{'pointer-events':'all',style:'cursor:pointer'},r);el('rect',{x:w-88,y:bh+6,width:74,height:22,class:'tb'},H.tbtn);el('text',{x:w-51,y:bh+20,'text-anchor':'middle',class:'tl',text:'TOOLS ▾'},H.tbtn);
  H.tbtn.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();toggleTools();});
  // ---- boot 0 · ZIZ CORP GAMES · black screen, white letters ----
@@ -1817,7 +1852,7 @@ function buildHUD(w,h){const r=$('hud');r.textContent='';const bh=h*.1;
  H.st=el('g',{style:'display:none'},r);el('rect',{width:w,height:h,fill:'rgba(2,3,5,.84)','pointer-events':'all'},H.st);el('text',{x:w/2,y:h/2-120,'text-anchor':'middle',class:'huge',filter:'url(#glow)',text:'PARTICLE DOOM'},H.st);
  el('text',{x:w/2,y:h/2-88,'text-anchor':'middle',class:'mid',text:'REALISM EXPERIMENT · OVERCAST · DOCUMENTARY GRADE'},H.st);
  H.pwst=el('text',{x:w/2,y:h/2-58,'text-anchor':'middle',class:'mid',fill:'#d9b45a',text:''},H.st);
- ['CLICK / TAP / PRESS START TO BEGIN (MOUSE CAPTURES LOOK · ARROW KEYS ALSO LOOK)','1 / 2 / 3 = SUIT   OBSIDIAN · CRIMSON · AZURE      M = DISTRICT  CITY STREETS · MILITARY COMPOUND (3 LEVELS · LIFTS · STAIRS)','LMB BLAST · RMB HOLD CHARGED SHOT · E/F 3-HIT COMBO · Q SHOCKWAVE · SHIFT DASH · SPACE JUMP · V VIEW · T = TOOLS (GRADE 1-4 · DAY/NIGHT · DETAIL)','3 BRIDGES AT THE CITY LIMIT · N: OVERGROWN PARK (TRIFFIDS) · W: DRONE FACTORY (GARRISON ON YOUR FLOOR · GRAND STAIRS · FREIGHT LIFT · DOCKED DRONES ACTIVATE AT WAVE 6) · E: SAND ISLAND (REAVER WAVES · BLACK REAVER BOSS) · EVERY ENTRANCE IS OPEN · DISTRICTS BUILD WHEN YOU FIRST CROSS THEIR CHECKPOINT · LEAVING RESETS A ZONE','DAY/NIGHT CYCLE · WINDOWS LIGHT UP AT NIGHT · 4 COLOR-GRADE LEVELS (G KEY) · GAMEPAD + TOUCH OK'].forEach((t,i)=>el('text',{x:w/2,y:h/2-30+i*22,'text-anchor':'middle',class:'dim',text:t},H.st));
+ ['CLICK / TAP / PRESS START OR A / ✕ TO BEGIN (MOUSE CAPTURES LOOK · ARROW KEYS ALSO LOOK)','1 / 2 / 3 = SUIT   OBSIDIAN · CRIMSON · AZURE      M = DISTRICT  CITY STREETS · MILITARY COMPOUND (3 LEVELS · LIFTS · STAIRS)','LMB BLAST · RMB HOLD CHARGED SHOT · E/F 3-HIT COMBO · Q SHOCKWAVE · SHIFT DASH · SPACE JUMP · V VIEW · T = TOOLS (GRADE 1-4 · DAY/NIGHT · DETAIL)','3 BRIDGES AT THE CITY LIMIT · N: OVERGROWN PARK (TRIFFIDS) · W: DRONE FACTORY (GARRISON ON YOUR FLOOR · GRAND STAIRS · FREIGHT LIFT · DOCKED DRONES ACTIVATE AT WAVE 6) · E: SAND ISLAND (REAVER WAVES · BLACK REAVER BOSS) · EVERY ENTRANCE IS OPEN · DISTRICTS BUILD WHEN YOU FIRST CROSS THEIR CHECKPOINT · LEAVING RESETS A ZONE','DAY/NIGHT CYCLE · WINDOWS LIGHT UP AT NIGHT · 4 COLOR-GRADE LEVELS (G KEY) · GAMEPAD + TOUCH OK','GAMEPAD: A / ✕ STARTS THE GAME · D-PAD = SUIT · Y / △ = DISTRICT · MENU BUTTON = MENU + PAUSE · D-PAD MOVES · A / ✕ SELECTS'].forEach((t,i)=>el('text',{x:w/2,y:h/2-30+i*22,'text-anchor':'middle',class:'dim',text:t},H.st));
  H.sel=el('text',{x:w/2,y:h/2+105,'text-anchor':'middle',class:'mid',text:''},H.st);
  H.stt=el('g',{'pointer-events':'all'},H.st);el('rect',{width:w,height:h,fill:'transparent'},H.stt);
  H.stt.addEventListener('pointerdown',e=>{startGame();const cv=$('gl');if(e.pointerType!=='touch'&&cv.requestPointerLock)try{cv.requestPointerLock();}catch(_){}e.preventDefault();});
@@ -1825,7 +1860,7 @@ function buildHUD(w,h){const r=$('hud');r.textContent='';const bh=h*.1;
  H.tu=el('g',{style:G.touch?'':'display:none'},r);H.tj=el('circle',{cx:110,cy:h-bh-110,r:60,fill:'rgba(10,14,18,.35)',stroke:'rgba(220,226,230,.4)','stroke-width':2},H.tu);H.tk=el('circle',{cx:110,cy:h-bh-110,r:24,fill:'rgba(220,226,230,.5)'},H.tu);
  [['FIRE',w-70,h-bh-150,34,()=>{MB[0]=true;},()=>{MB[0]=false;}],['CHRG',w-150,h-bh-190,28,()=>{MB[2]=true;},()=>{MB[2]=false;}],['JUMP',w-150,h-bh-100,28,()=>{PR.Space=1;}],['HIT',w-70,h-bh-60,28,()=>{PR.KeyE=1;}],['NOVA',w-230,h-bh-110,26,()=>{PR.KeyQ=1;}],['DASH',w-230,h-bh-190,26,()=>{PR.ShiftLeft=1;}],['VIEW',w-60,h*.24,22,()=>{G.fp=!G.fp;}],['MAP',w-60,h*.24+56,22,()=>{if(!G.building)loadMap(1-G.map);}]].forEach(b=>{
   const g=el('g',{transform:'translate('+b[1]+','+b[2]+')','pointer-events':'all'},H.tu);el('circle',{r:b[3],class:'tb'},g);el('text',{y:3,class:'tl',text:b[0]},g);g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();b[4]();});if(b[5]){g.addEventListener('pointerup',b[5]);g.addEventListener('pointerleave',b[5]);}});
- H.help=el('text',{x:w-14,y:h-bh-8,'text-anchor':'end',class:'dim',text:'WASD · MOUSE · LMB BLAST · RMB CHARGE · E/F COMBO · Q NOVA · SHIFT DASH · SPACE JUMP · V VIEW · B NOIR · F DETAIL · M MAP · C LETTERBOX · P PAUSE · PAD/TOUCH OK'},r);}
+ H.help=el('text',{x:w-14,y:h-bh-8,'text-anchor':'end',class:'dim',text:'WASD · MOUSE · LMB BLAST · RMB CHARGE · E/F COMBO · Q NOVA · SHIFT DASH · SPACE JUMP · V VIEW · B NOIR · F DETAIL · M MAP · C LETTERBOX · P PAUSE · PAD: MENU BTN = MENU + PAUSE · TOUCH OK'},r);}
 function gotoBoot(n){G.boot=n;G.bootT=0;
  // AUTO-CODE: the moment the user clicks/keys into the gate, the correct code is loaded and submitted,
  // so unlimited HP + ammo are active as soon as they start. The gate stays visible and manual typing still works.
@@ -1845,6 +1880,7 @@ function hudSys(){allyHud();const p=PL.Pl,Hh=PL.Hp,bh=VH*.1;H.fl.setAttribute('o
  let drn=null,drd=1e9;for(const e of world.q('Dr')){if(e.Dr.passive||e.AI.dead)continue;const d2=hypot(e.T.x-PL.T.x,e.T.z-PL.T.z);if(d2<drd){drd=d2;drn=e;}}
  H.drn.textContent=drn?('DRONE '+String(drn.id%100).padStart(2,'0')+' · X '+(drn.T.x>=0?'+':'')+drn.T.x.toFixed(1)+' · ALT '+drn.T.y.toFixed(1)+'M · Z '+(drn.T.z>=0?'+':'')+drn.T.z.toFixed(1)+' · RNG '+drd.toFixed(0)+'M'):'';
  H.tbtn.style.display=G.started?'':'none';H.tools.style.display=G.toolsOpen?'':'none';
+ if(H.tsel){const s=PAD.sel||0;H.tsel.setAttribute('x',22+(s%2)*104);H.tsel.setAttribute('y',bh+42+floor(s/2)*28);H.tsel.style.display=G.padMenu?'':'none';}
  if(H.tstate.DETAIL)H.tstate.DETAIL.textContent='LV '+(G.tier+1)+'/4';if(H.tstate.VIEW)H.tstate.VIEW.textContent=G.fp?'FIRST':'THIRD';if(H.tstate.MAP)H.tstate.MAP.textContent=G.map?'COMPOUND':'CITY';
  if(H.tstate.DAY)H.tstate.DAY.textContent=clock;if(H.tstate.AUTO)H.tstate.AUTO.textContent=G.dayAuto?'ON':'OFF';if(H.tstate.ADT)H.tstate.ADT.textContent=G.autoD?'ON':'OFF';if(H.tstate.SHDW)H.tstate.SHDW.textContent=G.shadows?'ON':'OFF';
  if(H.tstate.GRADE)H.tstate.GRADE.textContent='L '+(G.grade||1)+'/4';if(H.tstate.BOX)H.tstate.BOX.textContent=G.bars?'ON':'OFF';if(H.tstate.GOD)H.tstate.GOD.textContent=G.god?'ON':'OFF';if(H.tstate.PAUSE)H.tstate.PAUSE.textContent=G.paused?'ON':'OFF';if(H.tstate.NOIR)H.tstate.NOIR.textContent=G.noir?'ON':'';if(H.tstate.COLOR)H.tstate.COLOR.textContent=G.noir?'':'ON';[['DOTS',0],['ASCII',1],['FONT',2],['WORDS',3],['EMOJI',4]].forEach(a=>{if(H.tstate[a[0]])H.tstate[a[0]].textContent=PX.mode===a[1]?'ON':'';});
@@ -1890,9 +1926,10 @@ function doResize(){const w=window.innerWidth,h=window.innerHeight;document.docu
 const SYSTEMS=[['DAY',dayNightSys],['ZONE',zoneSys],['LIFT',liftSys],['PLAYER',playerSys],['AI',aiSys],['DRONE',droneSys],['ALLY',allySys],['PROJ',projSys],['PICK',pickSys],['FX',fxStep],['ANIM',animSys],['CAM',camSys]];
 let last=0,slow=0;
 function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;let dt=min(.05,(ts-last)/1000)||.016;last=ts;G.fps+=(1/max(dt,1e-3)-G.fps)*.06;G.t+=dt;
+ padFrame(dt);
  if(G.started&&!G.paused)for(const s of SYSTEMS)s[1](dt);
  else{if(G.boot===0){G.bootT+=dt;if(G.bootT>2.8)gotoBoot(1);}dayNightSys(dt);if(G.boot===2)G.pwMsgT-=dt;animSys(dt);camSys(dt);liftSys(dt);zoneSys(dt);}
- render();hudSys();if(G.autoD&&G.fps<22&&G.tier>0&&!G.building&&G.started){slow+=dt;if(slow>3){slow=0;setTier(G.tier-1);G.msg='AUTO DETAIL ↓';G.msgT=1.5;}}else slow=0;}
+ G.padDone=false;render();hudSys();if(G.autoD&&G.fps<22&&G.tier>0&&!G.building&&G.started){slow+=dt;if(slow>3){slow=0;setTier(G.tier-1);G.msg='AUTO DETAIL ↓';G.msgT=1.5;}}else slow=0;}
 function boot(){let ok=true;try{initGL();}catch(err){ok=false;console.error(err);}
  PL=spawnActor('hero0',0,-4);PL.Pl={yaw:0,pit:0,en:100,fcd:0,ch:0,mel:0,mt:0,mcd:0,ct:0,dash:0,dcd:0,inv:0,aim:0,ph:0,amp:0,hand:0,dead:false,rec:0,mh:false,dx:0,dz:1,lst:-1,gnd:true,fov:64,pyaw:0,lS:0,aS:0,tS:0,rS:0,ce:null,flyT:0,blastT:0};MAPD={ind:false,ceil:0,lifts:[]};
  dayNightSys(1/60);
