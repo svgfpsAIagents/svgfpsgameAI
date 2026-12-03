@@ -44,7 +44,7 @@ const world={ents:[],n:0,spawn(c){c.id=++this.n;this.ents.push(c);return c;},q(.
 const G={tier:1,fp:true,t:0,wave:0,wt:3,kills:0,msg:'',msgT:0,flash:0,shake:0,started:false,paused:false,fps:60,building:false,map:0,suit:0,bars:true,touch:false,hm:0,lt:0,ltn:8,thun:-1,rec:0,dyn:0,boss:null,zoneBuilt:{},
  boot:0,bootT:0,pwBuf:'',pwDone:false,pwMsg:'',pwMsgT:0,god:false,kbShift:false,pwT:0,
  dayT:.34,dayAuto:1,autoD:1,night:0,sun:[0,.8,0],sunC:[1,.95,.85],grade:2,shadows:1,toolsOpen:0,autoPw:false,crysT:8,noir:0,nz:0,
- dayKey:[.5,.45,.4],dayAmb:[.15,.15,.17],dayFog:[.3,.32,.35],dayExp:2.3};
+ dayKey:[.5,.45,.4],dayAmb:[.15,.15,.17],dayFog:[.3,.32,.35],dayExp:2.3,vox:0,voxS:.12,voxSi:2};
 // lattice base step per detail level (tier 4 = index 3 targets 2M+ world particles)
 const SPC=[.5,.36,.26,.19],QM=[.45,.8,1.2,1.7],KEY={},MB=[false,false,false],PR={},COL=[],MLIGHTS=[],FIRES=[],VENTS=[],LAMPS=[];
 let BX=66,BZ=66,MAPD=null;const CAMS={eye:[0,1.7,-5],dir:[0,0,1],roll:0};let PL=null,gl=null,VW=1280,VH=800;
@@ -1485,28 +1485,28 @@ function allyHud(){const root=$('hud');if(!root||!PL)return;
 // ===== RENDER · lit particle points -> RT -> ACES tonemap -> masked split-tone grade (LDR-safe, no multiply) =====
 const GLSL_P='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 const VS_P=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aS;
-uniform mat4 uVP;uniform float uK,uFd,uWet,uA,uFl,uNight,uNoir,uGm;uniform vec3 uCam,uFog,uKeyD,uKeyC,uFillD,uFillC,uRimD,uRimC,uAU,uAD;uniform vec4 uLP[8];uniform vec3 uLC[8];varying vec3 vC;varying float vAl,vH,vM;
-void main(){gl_Position=uVP*vec4(aP,1.);float w=max(gl_Position.w,.3);float neg=aS<0.?1.:0.;float isD=step(.5,uA);float win=neg*(1.-isD);float keep=neg*isD;float gm=step(.5,uGm);gl_PointSize=clamp(abs(aS)*uK/w*(1.+.9*gm),1.5,30.+14.*gm);
- float mx=max(aC.r,max(aC.g,aC.b));float em=max(step(1.15,mx),step(dot(aN,aN),.01));
+uniform mat4 uVP;uniform float uK,uFd,uWet,uA,uFl,uNight,uNoir,uGm,uVox,uVoxS;uniform vec3 uCam,uFog,uKeyD,uKeyC,uFillD,uFillC,uRimD,uRimC,uAU,uAD;uniform vec4 uLP[8];uniform vec3 uLC[8];varying vec3 vC,vVoxN,vViewDir;varying float vAl,vH,vM;
+void main(){vec3 vP=aP;vec3 vN=aN;if(uVox>.5){vP=floor(aP/uVoxS+.5)*uVoxS;vec3 an=abs(aN);vN=(an.x>=an.y&&an.x>=an.z)?vec3(sign(aN.x),0.,0.):(an.y>=an.z?vec3(0.,sign(aN.y),0.):vec3(0.,0.,sign(aN.z)));vec3 toCamN=normalize(uCam-vP);if(dot(vN,toCamN)<0.)vN=-vN;}gl_Position=uVP*vec4(vP,1.);float w=max(gl_Position.w,.3);float neg=aS<0.?1.:0.;float isD=step(.5,uA);float win=neg*(1.-isD);float keep=neg*isD;float gm=step(.5,uGm);gl_PointSize=uVox>.5?clamp(uVoxS*uK/w,2.,64.):clamp(abs(aS)*uK/w*(1.+.9*gm),1.5,30.+14.*gm);
+ float mx=max(aC.r,max(aC.g,aC.b));float em=max(step(1.15,mx),step(dot(vN,vN),.01));
  em=mix(em,em*uNight,win); // building windows: dark glass by day, blazing grid at night
  // NOIR MODE: environment -> light/dark grays, bodies -> near-black with darker original hues; effects + faces keep colour
- float zr=step(dot(aN,aN),.01);float nz=uNoir*(1.-max(zr,keep));
+ float zr=step(dot(vN,vN),.01);float nz=uNoir*(1.-max(zr,keep));
  float lum=dot(aC,vec3(.2126,.7152,.0722));
  vec3 envA=vec3(mix(.16,.62,clamp(pow(max(lum,1e-4),.6)*1.1,0.,1.)));
  vec3 chA=aC*.2;chA=max(mix(vec3(lum*.2),chA,1.5),0.);
  vec3 emA=mix(aC,aC*.4,isD);
  vec3 A=mix(aC,mix(mix(envA,chA,isD),emA,em),nz);
- vec3 N=normalize(aN+vec3(0.,1e-4,0.)),V=normalize(uCam-aP);
+ vec3 N=normalize(vN+vec3(0.,1e-4,0.)),V=normalize(uCam-vP);
  vec3 L=mix(uAD,uAU,N.y*.5+.5)+vec3(uFl)*(.6+.4*N.y);float ak=mix(.3,1.,uA);
  L+=uKeyC*ak*max(dot(N,uKeyD),0.)+uFillC*ak*max(dot(N,uFillD),0.)+uRimC*ak*pow(1.-max(dot(N,V),0.),1.6)*max(dot(N,uRimD)*.6+.4,0.);
  float wet=uWet*step(.97,N.y);vec3 sp=vec3(0.);vec3 H=normalize(uKeyD+V);sp+=uKeyC*pow(max(dot(N,H),0.),30.)*(.12+wet*.5)*ak;
- for(int i=0;i<8;i++){vec3 d=uLP[i].xyz-aP;float r=uLP[i].w;if(r>0.){float dd=dot(d,d),dl=sqrt(dd);vec3 ld=d/(dl+1e-3);float a=r*r/(dd+r*r*.35)*clamp(1.-dl/(r*5.),0.,1.);
+ for(int i=0;i<8;i++){vec3 d=uLP[i].xyz-vP;float r=uLP[i].w;if(r>0.){float dd=dot(d,d),dl=sqrt(dd);vec3 ld=d/(dl+1e-3);float a=r*r/(dd+r*r*.35)*clamp(1.-dl/(r*5.),0.,1.);
    L+=uLC[i]*a*(max(dot(N,ld),0.)*.85+.15);vec3 Hh=normalize(ld+V);sp+=uLC[i]*a*pow(max(dot(N,Hh),0.),26.)*(.14+wet*.9);}}
  vec3 col=mix(A*L+sp*(1.+.8*isD*nz),A,em);col=mix(col,vec3(dot(col,vec3(.2126,.7152,.0722))),uNoir*(1.-isD)*(1.-em)*.8);float fg=1.-exp(-w*uFd);vC=mix(col,uFog,fg*(1.-em*.6));vAl=mix(1.,clamp(log2(1.+w)/9.,0.,.97),uNoir);
- float sdh=mix(dot(aP,vec3(12.9898,78.233,37.719))+dot(aC,vec3(3.1,5.7,7.3)),dot(aC,vec3(12.9898,78.233,37.719)),isD);vH=fract(sin(sdh)*43758.5453);vM=uGm;}`;
-const FS_P=GLSL_P+`varying vec3 vC;varying float vAl,vH,vM;uniform sampler2D uAt,uEm,uLu;
+ float sdh=mix(dot(vP,vec3(12.9898,78.233,37.719))+dot(aC,vec3(3.1,5.7,7.3)),dot(aC,vec3(12.9898,78.233,37.719)),isD);vH=fract(sin(sdh)*43758.5453);vM=uGm;vVoxN=vN;vViewDir=V;}`;
+const FS_P=GLSL_P+`varying vec3 vC,vVoxN,vViewDir;varying float vAl,vH,vM;uniform sampler2D uAt,uEm,uLu;uniform float uVox;uniform vec3 uCamR,uCamU,uKeyD;
 void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);
- if(vM<.5){if(r>1.)discard;vec3 o=vC*(1.-.18*r);gl_FragColor=vec4(sqrt(clamp(o/3.,0.,1.)),vAl);}
+ if(vM<.5){if(uVox>.5){if(dot(vVoxN,vVoxN)>.5){vec2 uv=gl_PointCoord*2.-1.;vec3 N=vVoxN,toCam=normalize(vViewDir);vec3 aN=abs(N);vec3 A1,A2;if(aN.x>.5){A1=vec3(0.,1.,0.);A2=vec3(0.,0.,1.);}else if(aN.y>.5){A1=vec3(1.,0.,0.);A2=vec3(0.,0.,1.);}else{A1=vec3(1.,0.,0.);A2=vec3(0.,1.,0.);}float d1=dot(toCam,A1),d2=dot(toCam,A2);vec3 S1=A1*sign(d1),S2=A2*sign(d2);vec2 scr1=vec2(dot(uCamR,S1),dot(uCamU,S1)),scr2=vec2(dot(uCamR,S2),dot(uCamU,S2));float l1=length(scr1),l2=length(scr2);if(l1>.001)scr1/=l1;if(l2>.001)scr2/=l2;float headOn=max(abs(dot(toCam,N)),.01);float tilt1=clamp(abs(d1)/headOn,0.,1.),tilt2=clamp(abs(d2)/headOn,0.,1.);float bev=.35,w1=tilt1*bev,w2=tilt2*bev;float th1=1.-2.*w1,th2=1.-2.*w2;float p1=dot(uv,scr1),p2=dot(uv,scr2);vec3 faceN;float edge;if(p1>th1){faceN=S1;edge=1.-smoothstep(th1,th1+.08,p1);}else if(p2>th2){faceN=S2;edge=1.-smoothstep(th2,th2+.08,p2);}else{faceN=N;edge=max(smoothstep(th1-.04,th1,p1),smoothstep(th2-.04,th2,p2));}float mainK=max(dot(N,uKeyD),0.)+.35,faceK=max(dot(faceN,uKeyD),0.)+.35;vec3 col=vC*(faceK/mainK)*(1.-edge*.25);gl_FragColor=vec4(sqrt(clamp(col/3.,0.,1.)),vAl);}else{gl_FragColor=vec4(sqrt(clamp(vC/3.,0.,1.)),vAl);}}else{if(r>1.)discard;vec3 o=vC*(1.-.18*r);gl_FragColor=vec4(sqrt(clamp(o/3.,0.,1.)),vAl);}}
  else{float ci=floor(texture2D(uLu,vec2(vH,.5)).r*255.+.5);vec2 cell=vec2(mod(ci,16.),floor(ci/16.));
   if(vM<1.5){float a=texture2D(uAt,(cell+gl_PointCoord)/16.).a;if(a<.4)discard;vec3 o=vC*(.85+.35*a);gl_FragColor=vec4(sqrt(clamp(o/3.,0.,1.)),vAl);}
   else{if(r>1.)discard;vec3 n=vec3(c.x,-c.y,sqrt(max(1.-r,0.)));float ndl=clamp(dot(n,vec3(-.45,.55,.7)),0.,1.);
@@ -1580,7 +1580,7 @@ function mkRT(w,h){if(RTX){gl.deleteFramebuffer(RTX.fb);gl.deleteTexture(RTX.tx)
  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);RTX={fb,tx,rb,w,h};}
 function initGL(){const cv=$('gl');gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance'})||cv.getContext('experimental-webgl');if(!gl)throw new Error('WebGL unavailable');
- PG.pt=mkProg(VS_P,FS_P,['aP','aN','aC','aS'],['uVP','uK','uFd','uWet','uA','uFl','uNight','uCam','uFog','uKeyD','uKeyC','uFillD','uFillC','uRimD','uRimC','uAU','uAD','uNoir','uGm','uAt','uEm','uLu','uLP[0]','uLC[0]']);
+ PG.pt=mkProg(VS_P,FS_P,['aP','aN','aC','aS'],['uVP','uK','uFd','uWet','uA','uFl','uNight','uCam','uFog','uKeyD','uKeyC','uFillD','uFillC','uRimD','uRimC','uAU','uAD','uNoir','uGm','uVox','uVoxS','uCamR','uCamU','uAt','uEm','uLu','uLP[0]','uLC[0]']);
  PG.sky=mkProg(VS_S,FS_S,['aPos'],['uR','uU','uF','uTy','uAsp','uT','uLt','uInd','uNight','uDay','uNoir','uSun','uSunC']);PG.gr=mkProg(VS_G,FS_G,['aPos'],['uT','uPx','uR','uTm','uExp','uFl','uGrade','uNight','uNoir']);
  skyVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyVbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);dynVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);gl.bufferData(gl.ARRAY_BUFFER,DYN.byteLength,gl.DYNAMIC_DRAW);}
 // dodecahedron crystal geometry (unit edge-pair list, precomputed once)
@@ -1744,11 +1744,11 @@ function openEmoji(){if(!PXD.e){const d=mkDialog('3D EMOJI · IMPORT ANY SET'),t
   d.box.appendChild(pxBtn('DEFAULT SET',async()=>{PX.emojiChars=[];PX.emojiImgs=[];PX.emojiDefault=true;ta.value='';await buildEmoji();upd();}));d.box.appendChild(pxBtn('CLOSE',()=>d.close()));PXD.e=d;}
  PXD.e.ta.value=PX.emojiChars.join('');PXD.e.upd();PXD.e.open();PXD.e.ta.focus();}
 // ---- save / load a look (browser storage + .json file + optional PNG snapshot) ----
-function lookState(noFont){return{v:1,saved:new Date().toISOString(),noir:G.noir?1:0,grade:G.grade,dayT:G.dayT,dayAuto:G.dayAuto,shadows:G.shadows,bars:G.bars,px:{mode:PX.mode,font:PX.font,fontOk:PX.fontOk,fontLabel:PX.fontLabel,fontB64:noFont?null:PX.fontB64,words:PX.words,emojiChars:PX.emojiChars,emojiImgs:PX.emojiImgs,emojiDefault:PX.emojiDefault}};}
+function lookState(noFont){return{v:1,saved:new Date().toISOString(),noir:G.noir?1:0,grade:G.grade,dayT:G.dayT,dayAuto:G.dayAuto,shadows:G.shadows,bars:G.bars,vox:G.vox,voxS:G.voxS,voxSi:G.voxSi,px:{mode:PX.mode,font:PX.font,fontOk:PX.fontOk,fontLabel:PX.fontLabel,fontB64:noFont?null:PX.fontB64,words:PX.words,emojiChars:PX.emojiChars,emojiImgs:PX.emojiImgs,emojiDefault:PX.emojiDefault}};}
 function saveLook(){let ok=false;try{localStorage.setItem('particlefps.look.v1',JSON.stringify(lookState(false)));ok=true;}catch(e){try{localStorage.setItem('particlefps.look.v1',JSON.stringify(lookState(true)));ok=true;}catch(e2){}}
  try{pxDl(new Blob([JSON.stringify(lookState(false))],{type:'application/json'}),'particlefps-masterpiece.json');}catch(e){}pxMsg(ok?'LOOK SAVED':'SAVED TO FILE ONLY');}
 async function applyLook(s){if(!s||typeof s!=='object'){pxMsg('BAD LOOK FILE');return;}
- if('noir' in s)G.noir=s.noir?1:0;if(typeof s.grade==='number')G.grade=clamp(s.grade|0,1,4);if(typeof s.dayT==='number')G.dayT=clamp(s.dayT,0,1);if('dayAuto' in s)G.dayAuto=s.dayAuto?1:0;if('shadows' in s)G.shadows=s.shadows?1:0;if('bars' in s)G.bars=!!s.bars;
+ if('noir' in s)G.noir=s.noir?1:0;if(typeof s.grade==='number')G.grade=clamp(s.grade|0,1,4);if(typeof s.dayT==='number')G.dayT=clamp(s.dayT,0,1);if('dayAuto' in s)G.dayAuto=s.dayAuto?1:0;if('shadows' in s)G.shadows=s.shadows?1:0;if('bars' in s)G.bars=!!s.bars;if(typeof s.vox==='number')G.vox=s.vox?1:0;if(typeof s.voxS==='number')G.voxS=s.voxS;if(typeof s.voxSi==='number')G.voxSi=s.voxSi;
  const p=s.px||{};PX.words=typeof p.words==='string'?p.words.split(/\s+/).filter(Boolean).slice(0,500).join(' '):'';
  PX.emojiChars=Array.isArray(p.emojiChars)?p.emojiChars.filter(x=>typeof x==='string').slice(0,256):[];
  PX.emojiImgs=Array.isArray(p.emojiImgs)?p.emojiImgs.filter(x=>typeof x==='string'&&x.indexOf('data:image/')===0).slice(0,256):[];PX.emojiDefault=p.emojiDefault!==false;
@@ -1772,7 +1772,7 @@ function render(){if(!gl||!MAPD)return;const tgt=G.noir?1:0;G.nz+=(tgt-G.nz)*.15
  // DAY/NIGHT key light: sun by day, warm practicals + moon fill by night (all maps, all levels)
  const sunUp=ind?.35:.85,dk=ind?[.5,.52,.5]:[G.dayKey[0]*sunUp,G.dayKey[1]*sunUp,G.dayKey[2]*sunUp];
  gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform1f(U.uK,h/(2*Math.tan(fov/2)));gl.uniform1f(U.uFd,ind?.02:.0125);gl.uniform1f(U.uWet,ind?.7:1);gl.uniform1f(U.uFl,lt*.9);gl.uniform3fv(U.uCam,eye);
- gl.uniform1f(U.uNight,G.night);gl.uniform1f(U.uNoir,nz);
+ gl.uniform1f(U.uNight,G.night);gl.uniform1f(U.uNoir,nz);gl.uniform1f(U.uVox,G.vox?1:0);gl.uniform1f(U.uVoxS,G.voxS||.12);gl.uniform3fv(U.uCamR,r);gl.uniform3fv(U.uCamU,up);
  gl.uniform3fv(U.uFog,noirFog(ind?[.02,.022,.026]:G.dayFog,nz));gl.uniform3fv(U.uKeyD,key);gl.uniform3fv(U.uKeyC,dk);gl.uniform3fv(U.uFillD,fill);gl.uniform3fv(U.uFillC,ind?[.1,.14,.2]:[.16,.22,.34]);gl.uniform3fv(U.uRimD,rim);gl.uniform3fv(U.uRimC,ind?[.6,.3,.15]:[G.dayKey[0]*.9,G.dayKey[1]*.55,G.dayKey[2]*.3]);
  gl.uniform3fv(U.uAU,ind?[.2,.22,.25]:[.58*day+.06*n8,.62*day+.07*n8,.7*day+.13*n8]);gl.uniform3fv(U.uAD,ind?[.07,.07,.08]:[.2*day+.02*n8,.2*day+.02*n8,.22*day+.04*n8]);gl.uniform4fv(U['uLP[0]'],LP);gl.uniform3fv(U['uLC[0]'],LCa);
  gl.uniform1f(U.uA,0);if(worldVbo&&worldN){attr(P.a.aP,worldVbo,3,40,0);attr(P.a.aN,worldVbo,3,40,12);attr(P.a.aC,worldVbo,3,40,24);attr(P.a.aS,worldVbo,1,40,36);gl.drawArrays(gl.POINTS,0,worldN);}
@@ -1807,7 +1807,7 @@ function buildHUD(w,h){const r=$('hud');r.textContent='';const bh=h*.1;
   ['AUTO','AUTO DAY',()=>{G.dayAuto^=1;}],['ADT','AUTO DETAIL',()=>{G.autoD^=1;}],['SHDW','SHADOWS',()=>{G.shadows^=1;}],
   ['GRADE','GRADE ×4',()=>{G.grade=G.grade%4+1;}],['BOX','LETTERBOX',()=>{G.bars^=1;}],
   ['GOD','GOD MODE',()=>{if(G.pwDone)G.god^=1;}],['PAUSE','PAUSE',()=>{G.paused^=1;}],
-  ['NOIR','NOIR B&W',()=>{G.noir=1;}],['COLOR','NORMAL COLOR',()=>{G.noir=0;}],
+  ['NOIR','NOIR B&W',()=>{G.noir=1;}],['COLOR','NORMAL COLOR',()=>{G.noir=0;}],['VOX','VOXELIZE',()=>{G.vox^=1;pxMsg(G.vox?'VOXEL MODE · CUBIC SOLIDITY':'NORMAL PARTICLE MODE');}],['VOXS','VOX SIZE',()=>{const S=[.06,.09,.12,.16,.22];G.voxSi=(G.voxSi+1)%S.length;G.voxS=S[G.voxSi];pxMsg('VOXEL CELL '+(G.voxS*100).toFixed(0)+'CM');}],
   ['DOTS','NORMAL DOTS',()=>{PXset(0);}],['ASCII','ASCII RANDOM',()=>{PXset(1);}],
   ['FONT','LOAD FONT',()=>{pickFiles('.ttf,.otf,.woff,.woff2,font/*',false,f=>loadFontFile(f[0]));},1],['WORDS','WORDS (500)',()=>{openWords();},1],
   ['EMOJI','EMOJI 3D',()=>{PXset(4);}],['EMJ','IMPORT EMOJI',()=>{openEmoji();},1],
@@ -1876,14 +1876,14 @@ function hudSys(){allyHud();const p=PL.Pl,Hh=PL.Hp,bh=VH*.1;H.fl.setAttribute('o
  H.st.style.display=G.boot===2&&!G.started?'':'none';H.pwst.textContent=G.pwMsgT>0?G.pwMsg:'';H.pwst.setAttribute('fill',G.god?'#d9b45a':'#c8372d');
  H.sel.textContent='SUIT '+SUIT[G.suit].n+' · '+MAPN[G.map];
  const hh=floor(G.dayT*24),mm=floor(fr(G.dayT*24)*60),clock=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
- H.info.textContent='FPS '+G.fps.toFixed(0)+' · DETAIL '+(G.tier+1)+'/4'+(G.autoD?'':' · AUTODET OFF')+' · '+(worldN+(G.dyn||0)).toLocaleString('en-US')+' PTS · '+(G.fp?'1ST':'3RD')+' · '+clock+(G.dayAuto?' AUTO':'')+(G.night>.5?' · NIGHT':' · DAY')+' · GRADE '+(G.grade||1)+'/4'+(G.zone?' · '+G.zone.toUpperCase():'')+(G.cp?' · CP':'')+(G.god?' · GOD':'')+(G.paused?' · PAUSED':'');
+ H.info.textContent='FPS '+G.fps.toFixed(0)+' · DETAIL '+(G.tier+1)+'/4'+(G.autoD?'':' · AUTODET OFF')+' · '+(worldN+(G.dyn||0)).toLocaleString('en-US')+' PTS · '+(G.fp?'1ST':'3RD')+' · '+clock+(G.dayAuto?' AUTO':'')+(G.night>.5?' · NIGHT':' · DAY')+' · GRADE '+(G.grade||1)+'/4'+(G.zone?' · '+G.zone.toUpperCase():'')+(G.cp?' · CP':'')+(G.god?' · GOD':'')+(G.paused?' · PAUSED':'')+(G.vox?' · VOX '+(G.voxS*100).toFixed(0)+'CM':'');
  let drn=null,drd=1e9;for(const e of world.q('Dr')){if(e.Dr.passive||e.AI.dead)continue;const d2=hypot(e.T.x-PL.T.x,e.T.z-PL.T.z);if(d2<drd){drd=d2;drn=e;}}
  H.drn.textContent=drn?('DRONE '+String(drn.id%100).padStart(2,'0')+' · X '+(drn.T.x>=0?'+':'')+drn.T.x.toFixed(1)+' · ALT '+drn.T.y.toFixed(1)+'M · Z '+(drn.T.z>=0?'+':'')+drn.T.z.toFixed(1)+' · RNG '+drd.toFixed(0)+'M'):'';
  H.tbtn.style.display=G.started?'':'none';H.tools.style.display=G.toolsOpen?'':'none';
  if(H.tsel){const s=PAD.sel||0;H.tsel.setAttribute('x',22+(s%2)*104);H.tsel.setAttribute('y',bh+42+floor(s/2)*28);H.tsel.style.display=G.padMenu?'':'none';}
  if(H.tstate.DETAIL)H.tstate.DETAIL.textContent='LV '+(G.tier+1)+'/4';if(H.tstate.VIEW)H.tstate.VIEW.textContent=G.fp?'FIRST':'THIRD';if(H.tstate.MAP)H.tstate.MAP.textContent=G.map?'COMPOUND':'CITY';
  if(H.tstate.DAY)H.tstate.DAY.textContent=clock;if(H.tstate.AUTO)H.tstate.AUTO.textContent=G.dayAuto?'ON':'OFF';if(H.tstate.ADT)H.tstate.ADT.textContent=G.autoD?'ON':'OFF';if(H.tstate.SHDW)H.tstate.SHDW.textContent=G.shadows?'ON':'OFF';
- if(H.tstate.GRADE)H.tstate.GRADE.textContent='L '+(G.grade||1)+'/4';if(H.tstate.BOX)H.tstate.BOX.textContent=G.bars?'ON':'OFF';if(H.tstate.GOD)H.tstate.GOD.textContent=G.god?'ON':'OFF';if(H.tstate.PAUSE)H.tstate.PAUSE.textContent=G.paused?'ON':'OFF';if(H.tstate.NOIR)H.tstate.NOIR.textContent=G.noir?'ON':'';if(H.tstate.COLOR)H.tstate.COLOR.textContent=G.noir?'':'ON';[['DOTS',0],['ASCII',1],['FONT',2],['WORDS',3],['EMOJI',4]].forEach(a=>{if(H.tstate[a[0]])H.tstate[a[0]].textContent=PX.mode===a[1]?'ON':'';});
+ if(H.tstate.GRADE)H.tstate.GRADE.textContent='L '+(G.grade||1)+'/4';if(H.tstate.BOX)H.tstate.BOX.textContent=G.bars?'ON':'OFF';if(H.tstate.GOD)H.tstate.GOD.textContent=G.god?'ON':'OFF';if(H.tstate.PAUSE)H.tstate.PAUSE.textContent=G.paused?'ON':'OFF';if(H.tstate.NOIR)H.tstate.NOIR.textContent=G.noir?'ON':'';if(H.tstate.COLOR)H.tstate.COLOR.textContent=G.noir?'':'ON';if(H.tstate.VOX)H.tstate.VOX.textContent=G.vox?'ON':'';if(H.tstate.VOXS)H.tstate.VOXS.textContent=(G.voxS*100).toFixed(0)+'CM';[['DOTS',0],['ASCII',1],['FONT',2],['WORDS',3],['EMOJI',4]].forEach(a=>{if(H.tstate[a[0]])H.tstate[a[0]].textContent=PX.mode===a[1]?'ON':'';});
  H.flyb.setAttribute('width',(240*clamp(PL.Pl.flyT/30,0,1)).toFixed(1));H.blab.setAttribute('width',(240*clamp(PL.Pl.blastT/30,0,1)).toFixed(1));
  H.pow.textContent=(PL.Pl.flyT>0?'FLIGHT '+Math.ceil(PL.Pl.flyT)+'s  ':'')+(PL.Pl.blastT>0?'BLASTER '+Math.ceil(PL.Pl.blastT)+'s':'');
  const t=floor(G.rec),pad=n=>String(n).padStart(2,'0');H.rec.textContent=(floor(G.rec*2)%2?'● ':'○ ')+'REC '+pad(floor(t/3600))+':'+pad(floor(t/60)%60)+':'+pad(t%60)+' · BODYCAM 01 · '+(MAPD&&MAPD.ind?'COMPOUND':(G.night>.5?'NIGHT PATROL':'4.1°C · OVERCAST · RAIN'));
