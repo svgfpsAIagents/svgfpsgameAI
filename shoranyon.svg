@@ -1,8 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" height="100%" font-family="ui-monospace,Menlo,Consolas,monospace" style="background:#070b14;user-select:none;touch-action:none">
-<title>Aton Ra Anyon Instrument</title>
-<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons, with a single-qubit braid compiler and live consistency checks.</desc>
+<title>Aton Ra anyon instrument — graphene, Hall effect and Bismillah XY scope</title>
+<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons with a single-qubit braid compiler and live consistency checks, plus a particle-based graphene honeycomb, a Hall-effect / fractional quantum Hall explorer, and a Bismillah binary X/Y oscilloscope with stereo audio output.</desc>
 <g id="g"/>
+<foreignObject id="binFO" x="900" y="180" width="500" height="380" style="display:none;pointer-events:none">
+  <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;flex-direction:column;background:rgba(7,18,8,0.94);border:2px solid #c8ff6e;padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c8ff6e;pointer-events:auto">
+    <div style="font-size:13px;letter-spacing:2px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
+      <span>BISMILLAH · BINARY SCOPE</span>
+      <span id="binCount" style="color:#1f7a3d;font-size:11px">0 bits</span>
+    </div>
+    <textarea id="binInput" spellcheck="false" style="flex:1;width:100%;background:#040803;color:#c8ff6e;border:1px solid #1f7a3d;font-family:inherit;font-size:11px;padding:6px;box-sizing:border-box;resize:none;outline:none;word-break:break-all;line-height:1.35"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button id="binApply" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">APPLY</button>
+      <button id="binClear" style="flex:1;min-width:80px;background:#040803;color:#1f7a3d;border:1px solid #1f7a3d;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">CLEAR</button>
+      <button id="binRand" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">RANDOM</button>
+    </div>
+  </div>
+</foreignObject>
 <script><![CDATA[
+// =============== EXISTING SHORANYON CORE ===============
 const P=(1+Math.sqrt(5))/2, G=document.getElementById('g');
 // complex numbers as [re,im]
 const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]], add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
@@ -177,20 +192,511 @@ function side(){
      .forEach((r,i)=>s+=T(900,220+i*30,r[0])+T(1330,220+i*30,r[1],'#c9d4e8',15,'end')+T(1550,220+i*30,r[2],'#c9d4e8',15,'end'));
     ['At 4 anyons per qubit, 1,200 qubits is 4,800 τ anyons,','before any error correction or extra workspace.','Toffoli gates must also be compiled into long braids.','This lab simulates 8 anyons at most. It breaks no keys.','Shor targets ECC and RSA, not every cipher.'].forEach((l,i)=>s+=T(900,430+i*27,l,'#ffd166',14))}
   return s}
+
+// =============== NEW: XY AUDIO SCOPE (ported from bismillah input v3) ===============
+let AUDIO={ctx:null,node:null,kind:null,on:false,sr:48000,gain:null,shared:{x:null,y:null,n:0}};
+const WORKLET_SRC=[
+"class ScopeProc extends AudioWorkletProcessor{",
+"  constructor(){super();this.px=new Float32Array([0]);this.py=new Float32Array([0]);this.n=1;this.i=0;this.nx=null;this.ny=null;this.nn=0;this.port.onmessage=e=>{const d=e.data;if(d&&d.x&&d.y){this.nx=d.x;this.ny=d.y;this.nn=d.x.length}}}",
+"  process(i,o,p){const out=o[0];if(!out||out.length===0)return true;const L=out[0];const R=out.length>1?out[1]:out[0];const len=L.length;for(let s=0;s<len;s++){if(this.i>=this.n){if(this.nx&&this.nn>1){this.px=this.nx;this.py=this.ny;this.n=this.nn;this.nx=null;this.ny=null;this.nn=0}this.i=0}if(this.n<1){L[s]=0;R[s]=0;continue}L[s]=this.px[this.i];R[s]=this.py[this.i];this.i++}return true}",
+"}",
+"registerProcessor('ziz-scope2',ScopeProc);"
+].join('\n');
+function startAudio(){
+  if(AUDIO.ctx){if(AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();AUDIO.on=true;return}
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  try{AUDIO.ctx=new AC()}catch(e){return}
+  const ctx=AUDIO.ctx;
+  AUDIO.sr=ctx.sampleRate||48000;
+  AUDIO.gain=ctx.createGain();
+  AUDIO.gain.gain.value=0.42;
+  AUDIO.gain.connect(ctx.destination);
+  let started=false;
+  if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
+    let url=null;
+    try{url=URL.createObjectURL(new Blob([WORKLET_SRC],{type:'application/javascript'}))}catch(e){}
+    if(url){
+      ctx.audioWorklet.addModule(url).then(()=>{
+        const node=new AudioWorkletNode(ctx,'ziz-scope2',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+        node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='worklet';
+      }).catch(()=>fallbackSP(ctx));
+      started=true;
+    }
+  }
+  if(!started)fallbackSP(ctx);
+  AUDIO.on=true;
+}
+function fallbackSP(ctx){
+  const node=ctx.createScriptProcessor(2048,0,2);
+  let i=0;
+  node.onaudioprocess=e=>{
+    const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);
+    const d=AUDIO.shared,n=d.n|0;
+    for(let s=0;s<L.length;s++){
+      if(!AUDIO.on||n<1||!d.x){L[s]=0;R[s]=0;continue}
+      if(i>=n)i=0;
+      L[s]=d.x[i];R[s]=d.y[i];i++;
+    }
+  };
+  node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='sp';
+}
+function toggleAudio(){
+  if(!AUDIO.ctx){startAudio();draw();return}
+  AUDIO.on=!AUDIO.on;
+  if(AUDIO.on&&AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();
+  if(AUDIO.gain)AUDIO.gain.gain.value=AUDIO.on?0.42:0;
+  draw();
+}
+function sendScopeBuf(xs,ys,n){
+  if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||n<2)return;
+  const x=new Float32Array(n),y=new Float32Array(n);
+  x.set(xs.subarray(0,n));y.set(ys.subarray(0,n));
+  if(AUDIO.kind==='worklet')AUDIO.node.port.postMessage({x,y});
+  else{AUDIO.shared.x=x;AUDIO.shared.y=y;AUDIO.shared.n=n}
+}
+// Build audio samples by walking a list of (x,y) screen points at constant arc length
+function audioFromPoints(points,nOut){
+  if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||points.length<2)return;
+  let total=0;const lens=[];
+  for(let i=1;i<points.length;i++){
+    const dx=points[i][0]-points[i-1][0],dy=points[i][1]-points[i-1][1];
+    const l=Math.sqrt(dx*dx+dy*dy);lens.push(l);total+=l;
+  }
+  if(total<1)return;
+  let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+  for(const p of points){
+    if(p[0]<minx)minx=p[0];if(p[0]>maxx)maxx=p[0];
+    if(p[1]<miny)miny=p[1];if(p[1]>maxy)maxy=p[1];
+  }
+  const cx=(minx+maxx)/2,cy=(miny+maxy)/2;
+  const scale=Math.max(maxx-minx,maxy-miny)/2;
+  const invS=scale>0?1/scale:0;
+  const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
+  for(let i=0;i<nOut;i++){
+    const target=(i/(nOut-1))*total;
+    let acc=0,j=0;
+    while(j<lens.length&&acc+lens[j]<target){acc+=lens[j];j++}
+    if(j>=lens.length)j=lens.length-1;
+    const t=lens[j]>0?(target-acc)/lens[j]:0;
+    const x=points[j][0]+(points[j+1][0]-points[j][0])*t;
+    const y=points[j][1]+(points[j+1][1]-points[j][1])*t;
+    let nx=(x-cx)*invS*0.65,ny=-(y-cy)*invS*0.65;
+    if(nx>1)nx=1;else if(nx<-1)nx=-1;
+    if(ny>1)ny=1;else if(ny<-1)ny=-1;
+    xs[i]=nx;ys[i]=ny;
+  }
+  sendScopeBuf(xs,ys,nOut);
+}
+
+// =============== NEW: BISMILLAH BINARY SCOPE (mode 3) ===============
+let BIN_STR="110110001010100011011001100100001101100010110011110110011001001011011001100001011101100110010000001000001101100110110001110110011000010011011001100001001101100110010001110110011000111011011001100001111101100110010000001000001101100110110001110110011000010011011000101100011101100110010001110110011000111011011000101011011101100110010010110110011000010111011001100011101101100110000000110110011011000011011001100001101101100110010000001000001101100110110001110110011000010011011000101100011101100110010001110110011000111011011000101011011101100110010000110110011000101011011001100001011101100110010000001000000000101000001010";
+let BIN_AUDIO={xs:new Float32Array(2048),ys:new Float32Array(2048),n:0};
+function binBuildAudio(){
+  const bits=(BIN_STR||'').replace(/[^01]/g,'');
+  const N=Math.min(bits.length,4096);
+  if(N<4){BIN_AUDIO.n=0;return}
+  const nOut=2048;
+  const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
+  for(let i=0;i<nOut;i++){
+    const t=i/(nOut-1);
+    const idx=Math.floor(t*N);
+    const bit=bits.charCodeAt(idx%N)===49?1:-1;
+    const phase=t*2*Math.PI*4;
+    xs[i]=bit*0.5*Math.cos(phase);
+    ys[i]=bit*0.5*Math.sin(phase);
+  }
+  BIN_AUDIO.xs=xs;BIN_AUDIO.ys=ys;BIN_AUDIO.n=nOut;
+}
+function binScopeView(){
+  const bits=(BIN_STR||'').replace(/[^01]/g,'');
+  const N=Math.min(bits.length,1024);
+  let s='';
+  if(N<4){
+    s+=T(40,200,'Enter at least 4 binary digits in the input panel →','#ffd166',18);
+    return s;
+  }
+  // Lissajous trace of the binary
+  const cx=450,cy=430,R=280;
+  let path='';
+  for(let i=0;i<N;i++){
+    const bit=bits.charCodeAt(i)===49?1:-1;
+    const t=i/N;
+    const phase=t*2*Math.PI*4;
+    const x=cx+R*0.85*bit*Math.cos(phase);
+    const y=cy-R*0.85*bit*Math.sin(phase);
+    path+=(i===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
+  }
+  s+=`<path d="${path}" fill="none" stroke="#c8ff6e" stroke-width="1.8" stroke-opacity="0.85"/>`;
+  // Animated head dot
+  const head=(i*3)%N;
+  const hbit=bits.charCodeAt(head)===49?1:-1;
+  const ht=head/N;
+  const hphase=ht*2*Math.PI*4;
+  const hx=cx+R*0.85*hbit*Math.cos(hphase);
+  const hy=cy-R*0.85*hbit*Math.sin(hphase);
+  s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="#ffd166"/>`;
+  s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="14" fill="#ffd166" opacity="0.25"/>`;
+  // Center marker
+  s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#c8ff6e" opacity="0.6"/>`;
+  // Title
+  s+=T(40,110,'Bismillah binary X/Y scope','#c8ff6e',22);
+  s+=T(40,140,'Each bit drives the stereo channels as a Lissajous figure.','#7f8db0',14);
+  s+=T(40,165,`Bits: ${N} · Click APPLY in the right panel to load a new pattern`,'#7f8db0',14);
+  s+=T(40,190,`Audio: ${AUDIO.on?'LIVE (turn up volume)':'muted — click AUDIO top-right'}`,AUDIO.on?'#7bd88f':'#ff7a59',14);
+  // Bit grid at bottom
+  const gridX=40,gridY=720,cellW=8,cellH=16,perRow=80;
+  const showBits=Math.min(N,240);
+  for(let k=0;k<showBits;k++){
+    const bit=bits.charCodeAt(k)===49;
+    const rx=gridX+(k%perRow)*cellW;
+    const ry=gridY+Math.floor(k/perRow)*cellH;
+    s+=`<rect x="${rx}" y="${ry}" width="${cellW-1}" height="${cellH-2}" fill="${bit?'#c8ff6e':'#1f7a3d'}" opacity="${bit?0.9:0.5}"/>`;
+  }
+  if(N>240)s+=T(40,712,`first 240 of ${N} bits shown`, '#7f8db0', 12);
+  // Right side info (foreignObject sits on top, so place text around it)
+  s+=T(900,90,'Bismillah XY scope','#c8ff6e',22);
+  s+=T(900,120,'Stereo audio is generated by walking the binary','#c9d4e8',15);
+  s+=T(900,143,'pattern as a Lissajous figure. X → left, Y → right.','#c9d4e8',15);
+  s+=T(900,580,'How to use','#ffd166',16);
+  s+=T(900,603,'1. Type 0s and 1s in the green panel above.','#c9d4e8',14);
+  s+=T(900,626,'2. Click APPLY to load the pattern.','#c9d4e8',14);
+  s+=T(900,649,'3. Click AUDIO top-right to start sound.','#c9d4e8',14);
+  s+=T(900,672,'4. Drag the canvas to rotate the Lissajous.','#c9d4e8',14);
+  s+=T(900,710,'The scope is a sonification — a way to hear the','#7f8db0',13);
+  s+=T(900,730,'geometry of a binary string through stereo audio.','#7f8db0',13);
+  s+=T(900,760,'Bismillah (بسم الله) — a 1-bit-per-letter encoding of','#7f8db0',13);
+  s+=T(900,780,'the opening invocation, used here as a test pattern.','#7f8db0',13);
+  // Send audio
+  if(AUDIO.on&&BIN_AUDIO.n>0)sendScopeBuf(BIN_AUDIO.xs,BIN_AUDIO.ys,BIN_AUDIO.n);
+  return s;
+}
+
+// =============== NEW: PARTICLE-BASED CRYSTAL GRAPHENE (mode 4) ===============
+const SQ3=Math.sqrt(3);
+function buildHoneycomb(nq,nr,size){
+  const vmap={},verts=[],hexes=[],bonds=[],bmap={};
+  function V(x,y){
+    const ix=Math.round(x/(size*SQ3*0.5)),iy=Math.round(y/(size*0.5));
+    const k=ix+','+iy;let v=vmap[k];
+    if(!v){v={bx:x,by:y,id:verts.length};vmap[k]=v;verts.push(v)}
+    return v;
+  }
+  for(let q=0;q<nq;q++)for(let r=0;r<nr;r++){
+    const cx=size*SQ3*(q+r*0.5),cy=size*1.5*r;
+    const vs=[];
+    for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;vs.push(V(cx+size*Math.cos(a),cy+size*Math.sin(a)))}
+    hexes.push({q,r,v:vs});
+    for(let k=0;k<6;k++){const A=vs[k],B=vs[(k+1)%6];
+      const kk=A.id<B.id?A.id+'_'+B.id:B.id+'_'+A.id;
+      if(!bmap[kk]){bmap[kk]={a:A,b:B,id:bonds.length};bonds.push(bmap[kk])}
+    }
+  }
+  let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+  for(const v of verts){if(v.bx<minx)minx=v.bx;if(v.bx>maxx)maxx=v.bx;if(v.by<miny)miny=v.by;if(v.by>maxy)maxy=v.by}
+  const ox=(minx+maxx)/2,oy=(miny+maxy)/2;
+  for(const v of verts){v.bx-=ox;v.by-=oy}
+  return{verts,hexes,bonds,size,w:maxx-minx,h:maxy-miny};
+}
+let GPH=null;
+let GPH_DETAIL=2;
+let GPH_DUAL=false;
+const GPH_DETAIL_NAMES=['Low','Med','High','Ultra'];
+const GPH_DETAIL_VPARTS=[4,10,22,45];
+const GPH_DETAIL_BPARTS=[6,16,32,65];
+function gphView(){
+  if(!GPH)GPH=buildHoneycomb(7,7,1.0);
+  const sh=GPH;
+  const sc=Math.min(300/sh.w,300/sh.h);
+  const nV=GPH_DETAIL_VPARTS[GPH_DETAIL];
+  const nB=GPH_DETAIL_BPARTS[GPH_DETAIL];
+  const t=i*0.02;
+  const parts=[];
+  // Bond particles (electron density streams)
+  for(const b of sh.bonds){
+    const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
+    for(let k=0;k<nB;k++){
+      const tk=(k+0.5)/nB;
+      const jx=-dy*0.06*Math.sin(tk*Math.PI*3+t);
+      const jy=dx*0.06*Math.sin(tk*Math.PI*3+t);
+      const x=b.a.bx+dx*tk+jx;
+      const y=b.a.by+dy*tk+jy;
+      const z=0.08*Math.sin(tk*Math.PI*2+t*1.3);
+      const pp=p3(x*sc,y*sc,z*sc*40);
+      parts.push({p:pp,r:1.5,c:'#7bd88f',o:0.4+0.4*Math.sin(tk*Math.PI+t)});
+    }
+  }
+  // Vertex particles (atom electron clouds)
+  for(const v of sh.verts){
+    for(let k=0;k<nV;k++){
+      const a=(k/nV)*2*Math.PI+t*0.5;
+      const r=0.09*Math.sqrt(k/nV);
+      const x=v.bx+r*Math.cos(a);
+      const y=v.by+r*Math.sin(a);
+      const z=0.08*Math.sin(a*2+t);
+      const pp=p3(x*sc,y*sc,z*sc*40);
+      parts.push({p:pp,r:2.2,c:'#ffd166',o:0.9});
+    }
+  }
+  // Dual layer (AB-stacked bilayer)
+  if(GPH_DUAL){
+    const dz=1.4;
+    for(const b of sh.bonds){
+      const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
+      for(let k=0;k<nB;k++){
+        const tk=(k+0.5)/nB;
+        const jx=-dy*0.06*Math.cos(tk*Math.PI*3+t);
+        const jy=dx*0.06*Math.cos(tk*Math.PI*3+t);
+        const x=b.a.bx+dx*tk+jx+0.5;
+        const y=b.a.by+dy*tk+jy;
+        const z=dz+0.08*Math.cos(tk*Math.PI*2+t*1.3);
+        const pp=p3(x*sc,y*sc,z*sc*40);
+        parts.push({p:pp,r:1.3,c:'#4fd1e8',o:0.3+0.4*Math.cos(tk*Math.PI+t)});
+      }
+    }
+    for(const v of sh.verts){
+      for(let k=0;k<nV;k++){
+        const a=(k/nV)*2*Math.PI-t*0.5;
+        const r=0.09*Math.sqrt(k/nV);
+        const x=v.bx+0.5+r*Math.cos(a);
+        const y=v.by+r*Math.sin(a);
+        const z=dz+0.08*Math.cos(a*2+t);
+        const pp=p3(x*sc,y*sc,z*sc*40);
+        parts.push({p:pp,r:1.9,c:'#7c9cff',o:0.75});
+      }
+    }
+  }
+  // Z-sort
+  parts.sort((a,b)=>a.p[2]-b.p[2]);
+  let s='';
+  for(const pt of parts){
+    s+=`<circle cx="${pt.p[0].toFixed(1)}" cy="${pt.p[1].toFixed(1)}" r="${pt.r}" fill="${pt.c}" opacity="${pt.o}"/>`;
+  }
+  // Titles
+  s+=T(40,110,'Crystal graphene · particle lattice','#c9d4e8',22);
+  s+=T(40,140,'Vertices are clouds of particles (atoms);','#7f8db0',14);
+  s+=T(40,163,'bonds are streams of particles (electron density).','#7f8db0',14);
+  s+=T(40,195,`Detail: ${GPH_DETAIL_NAMES[GPH_DETAIL]} · ${GPH_DUAL?'Bilayer (AB)':'Monolayer'}`,'#ffd166',16);
+  s+=T(40,220,`Particles: ${parts.length} · Drag to rotate · Spin to animate`, '#7f8db0',13);
+  // Right side info
+  s+=T(900,110,'Graphene particle view','#c9d4e8',22);
+  s+=T(900,140,'Honeycomb carbon lattice generated entirely','#c9d4e8',15);
+  s+=T(900,163,'from particle clouds. No lines — only dots.','#c9d4e8',15);
+  s+=T(900,200,'Particle detail','#ffd166',16);
+  GPH_DETAIL_NAMES.forEach((nm,k)=>{
+    s+=btn(900+k*120,220,110,nm,'detail'+k,GPH_DETAIL===k);
+  });
+  s+=btn(900,270,230,GPH_DUAL?'Switch to monolayer':'Switch to bilayer (AB)','dual');
+  s+=btn(1140,270,200,spin?'Stop spin':'Auto spin','spin',spin);
+  s+=T(900,330,'Why particles?','#ffd166',16);
+  s+=T(900,355,'Carbon atoms are not points — they are nuclei','#c9d4e8',14);
+  s+=T(900,378,'surrounded by electron clouds. Representing','#c9d4e8',14);
+  s+=T(900,401,'vertices and bonds as particles is a truer','#c9d4e8',14);
+  s+=T(900,424,'picture than thin lines.','#c9d4e8',14);
+  s+=T(900,460,'Graphene facts','#ffd166',16);
+  s+=T(900,485,'• Monolayer: single sheet of carbon, sp² bonds.','#c9d4e8',14);
+  s+=T(900,508,'• Bilayer (AB): two sheets shifted; tunable gap.','#c9d4e8',14);
+  s+=T(900,531,'• Encapsulated in hBN: ultra-clean, FQH visible.','#c9d4e8',14);
+  s+=T(900,554,'• Landau levels are four-fold degenerate (valley, spin).','#c9d4e8',14);
+  s+=T(900,590,'Graphene is a candidate platform for non-Abelian','#7f8db0',14);
+  s+=T(900,613,'FQH states, possibly Fibonacci-type anyons.','#7f8db0',14);
+  s+=T(900,636,'No Fibonacci anyon has been confirmed anywhere.','#ff7a59',14);
+  s+=T(900,672,'Audio: when ON, the scope walks every bond path','#7f8db0',13);
+  s+=T(900,692,'as a stereo waveform — you can hear the lattice.','#7f8db0',13);
+  // Audio: walk all bonds
+  if(AUDIO.on){
+    const pts=[];
+    for(const b of sh.bonds){
+      const p1=p3(b.a.bx*sc,b.a.by*sc,0);
+      const p2=p3(b.b.bx*sc,b.b.by*sc,0);
+      for(let k=0;k<8;k++){
+        const t=k/7;
+        pts.push([p1[0]+(p2[0]-p1[0])*t,p1[1]+(p2[1]-p1[1])*t]);
+      }
+    }
+    audioFromPoints(pts,2048);
+  }
+  return s;
+}
+
+// =============== NEW: HALL-SHOR CONNECTION (mode 5) ===============
+const HALL_NU_TABLE=[
+  {nu:'1',     label:'Integer QH',      kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+  {nu:'1/3',   label:'Laughlin',        kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+  {nu:'2/5',   label:'Jain hierarchy',  kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+  {nu:'5/2',   label:'Pfaffian',        kind:'Ising non-Abelian',  status:'Candidate',              color:'#ffd166'},
+  {nu:'7/3',   label:'Particle-hole',   kind:'Unknown',            status:'Under study',           color:'#7f8db0'},
+  {nu:'12/5',  label:'Read-Rezayi Z₃',   kind:'Fibonacci cand.',   status:'Sought (NOT confirmed)', color:'#ff7a59'},
+  {nu:'1/2 BL',label:'Bilayer Pfaffian', kind:'Ising non-Abelian',  status:'Candidate (graphene)',  color:'#ffd166'},
+];
+let HALL_IDX=5;
+let HALL_B=1;
+let HALL_GPH=null;
+function hallView(){
+  const nu=HALL_NU_TABLE[HALL_IDX];
+  const t=i*0.02;
+  let s='';
+  if(!HALL_GPH)HALL_GPH=buildHoneycomb(4,4,1.0);
+  const sh=HALL_GPH;
+  const sc=Math.min(220/sh.w,220/sh.h);
+  const savedPitch=pitch;
+  pitch=0.95;
+  // Draw graphene sheet bonds
+  let path='';
+  for(const b of sh.bonds){
+    const p1=p3(b.a.bx*sc,b.a.by*sc,0);
+    const p2=p3(b.b.bx*sc,b.b.by*sc,0);
+    path+=`M${p1[0].toFixed(1)},${p1[1].toFixed(1)}L${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  s+=`<path d="${path}" fill="none" stroke="#7f8db0" stroke-width="1.5" stroke-opacity="0.7"/>`;
+  // B field arrows
+  const bStr=[4,8,16][HALL_B];
+  for(let k=0;k<5;k++){
+    const fx=(k-2)*70;
+    const p1=p3(fx,-150,0);
+    const p2=p3(fx,150,0);
+    s+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#7c9cff" stroke-width="2" stroke-opacity="0.5"/>`;
+    s+=`<polygon points="${p2[0].toFixed(1)},${p2[1].toFixed(1)} ${(p2[0]-6).toFixed(1)},${(p2[1]+12).toFixed(1)} ${(p2[0]+6).toFixed(1)},${(p2[1]+12).toFixed(1)}" fill="#7c9cff" opacity="0.6"/>`;
+    s+=T(p2[0]+10,p2[1]-3,'B','#7c9cff',14);
+  }
+  // Cyclotron orbits
+  const orbitR=Math.max(15,90/bStr);
+  for(let k=0;k<3;k++)for(let m=0;m<3;m++){
+    const cx=(k-1)*70,cy=(m-1)*70;
+    const ang=t+k*0.5+m*0.7;
+    // orbit circle
+    let opath='';
+    for(let a=0;a<=16;a++){
+      const aa=a/16*2*Math.PI;
+      const px=cx+orbitR*Math.cos(aa),py=cy+orbitR*Math.sin(aa);
+      const pp=p3(px,py,0);
+      opath+=(a===0?'M':'L')+pp[0].toFixed(1)+','+pp[1].toFixed(1);
+    }
+    s+=`<path d="${opath}" fill="none" stroke="#ffd166" stroke-width="1" stroke-opacity="0.45"/>`;
+    // moving electron
+    const ox=cx+orbitR*Math.cos(ang),oy=cy+orbitR*Math.sin(ang);
+    const op=p3(ox,oy,0);
+    s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="4" fill="#ffd166" opacity="0.95"/>`;
+    s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="10" fill="#ffd166" opacity="0.25"/>`;
+  }
+  // Edge state arrows (around the boundary)
+  const edgeR=200;
+  for(let k=0;k<6;k++){
+    const a=t*0.5+k*Math.PI/3;
+    const ex=edgeR*Math.cos(a),ey=edgeR*Math.sin(a);
+    const ep=p3(ex,ey,0);
+    s+=`<circle cx="${ep[0].toFixed(1)}" cy="${ep[1].toFixed(1)}" r="3" fill="#4fd1e8" opacity="0.8"/>`;
+  }
+  pitch=savedPitch;
+  // Title
+  s+=T(40,110,'Hall effect · graphene → Shor','#c9d4e8',22);
+  s+=T(40,140,`B field: ${['low','med','high'][HALL_B]} · ν = ${nu.nu} (${nu.label})`,'#ffd166',16);
+  s+=T(40,165,`Anyon type: ${nu.kind}`,nu.color,14);
+  s+=T(40,188,`Status: ${nu.status}`,nu.color,14);
+  s+=T(40,220,'Cyan arrows = B field; yellow = cyclotron orbits;','#7f8db0',13);
+  s+=T(40,243,'blue dots = edge-state currents around the boundary.', '#7f8db0',13);
+  // Right panel
+  s+=T(900,110,'Landau levels of graphene','#c9d4e8',22);
+  // Landau level diagram
+  const llx=920,lly=150,llw=360;
+  s+=`<line x1="${llx-10}" y1="${lly-10}" x2="${llx-10}" y2="${lly+225}" stroke="#40527d" stroke-width="1"/>`;
+  for(let k=0;k<8;k++){
+    const y=lly+k*28;
+    const filled=k<=(HALL_IDX+1);
+    s+=`<line x1="${llx}" y1="${y}" x2="${llx+llw}" y2="${y}" stroke="${filled?nu.color:'#40527d'}" stroke-width="${filled?2:1}" opacity="${filled?0.85:0.5}"/>`;
+    s+=T(llx-15,y+5,'n='+k,'#7f8db0',12,'end');
+  }
+  s+=T(llx-25,lly+115,'E','#7f8db0',15,'end');
+  s+=T(llx+llw+10,lly+115,'→ filling','#7f8db0',14);
+  s+=T(llx,lly+250,'Each level holds 4 electrons (spin + valley).','#7f8db0',13);
+  // FQH table
+  s+=T(900,440,'FQH states and anyon types','#c9d4e8',18);
+  ['ν','State','Anyon type','Status'].forEach((h,k)=>{
+    s+=T([910,990,1180,1370][k],468,h,'#7f8db0',13);
+  });
+  HALL_NU_TABLE.forEach((r,k)=>{
+    const y=490+k*26;
+    const sel=k===HALL_IDX;
+    s+=btn(900,y-18,470,'','hallnu'+k,sel);
+    s+=T(910,y,r.nu,sel?'#ffd166':'#c9d4e8',13);
+    s+=T(990,y,r.label,sel?'#ffd166':'#c9d4e8',13);
+    s+=T(1180,y,r.kind,r.color,13);
+    s+=T(1370,y,r.status,sel?'#ffd166':'#c9d4e8',13);
+  });
+  // Educational text at bottom
+  s+=T(900,700,'Connection to Shor','#ffd166',16);
+  s+=T(900,723,'If Fibonacci anyons are confirmed in graphene,','#c9d4e8',14);
+  s+=T(900,746,'they could form topological qubits — naturally','#c9d4e8',14);
+  s+=T(900,769,'fault-tolerant — for running Shor algorithm.','#c9d4e8',14);
+  s+=T(900,795,'Today: no Fibonacci anyon confirmed in any material.','#ff7a59',14);
+  s+=T(900,818,'Graphene is one candidate platform among several.','#ff7a59',14);
+  // Audio: cyclotron orbit + edge state
+  if(AUDIO.on){
+    const pts=[];
+    for(let k=0;k<200;k++){
+      const a=k/200*2*Math.PI*4+t;
+      const r=100+30*Math.sin(a*3);
+      pts.push([450+r*Math.cos(a),430+r*Math.sin(a)]);
+    }
+    audioFromPoints(pts,2048);
+  }
+  return s;
+}
+
+// =============== MODIFIED DRAW (handles 6 modes + audio button) ===============
 function draw(){
-  let head=T(40,45,'Aton Ra anyon instrument','#e8eefc',28);
-  ['Anyon braids','Toy curve Shor','Polygons'].forEach((l,i)=>head+=btn(900+i*190,18,180,l,'m'+i,mode===i));
-  if(mode){G.innerHTML=head+(mode===1?shorView():polyView())+btn(1450,820,110,'Spin','spin',spin);return}
+  let head=T(40,40,'Aton Ra anyon instrument — graphene + Hall + Bismillah XY scope','#e8eefc',20);
+  const MODES=['Anyons','Shor curve','Polygons','Bismillah','Graphene','Hall-Shor'];
+  MODES.forEach((l,k)=>head+=btn(820+k*128,12,120,l,'m'+k,mode===k));
+  head+=btn(1450,50,140,AUDIO.on?'AUDIO ON':'AUDIO OFF','audio',AUDIO.on);
+  // Toggle binary input visibility
+  const fo=document.getElementById('binFO');
+  if(fo)fo.style.display=(mode===3)?'block':'none';
+  // New modes
+  if(mode===3){G.innerHTML=head+binScopeView()+btn(40,820,150,'Detail: —','none')+btn(200,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);return}
+  if(mode===4){let s=head+gphView();
+    s+=btn(40,820,150,'Detail: '+GPH_DETAIL_NAMES[GPH_DETAIL],'detail');
+    s+=btn(200,820,170,GPH_DUAL?'Monolayer':'Bilayer (AB)','dual');
+    s+=btn(380,820,150,spin?'Stop spin':'Auto spin','spin',spin);
+    s+=btn(540,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
+    G.innerHTML=s;return}
+  if(mode===5){let s=head+hallView();
+    s+=btn(40,820,150,'Cycle ν','hallnu');
+    s+=btn(200,820,150,'B: '+['low','med','high'][HALL_B],'hallb');
+    s+=btn(380,820,150,spin?'Stop spin':'Auto spin','spin',spin);
+    s+=btn(540,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
+    G.innerHTML=s;return}
+  // Existing modes 1 and 2
+  if(mode===1||mode===2){G.innerHTML=head+(mode===1?shorView():polyView())+btn(1450,820,110,'Spin','spin',spin);return}
+  // Mode 0: anyon braids (default)
   let s=head+cloud()+T(40,72,'τ × τ = 1 + τ. Drag to turn the braid.','#7f8db0')+braidView()+side();
-  for(let i=1;i<n;i++){const x=40+(i-1)*108;s+=btn(x,775,50,'σ'+i,'g'+i)+btn(x+52,775,50,'σ'+i+'⁻¹','g-'+i)}
-  [['Anyons −','less'],['Anyons +','more'],['Charge '+(q?'τ':'1'),'q'],['Undo','undo'],['Clear','clear'],['Random','rand'],['Spin','spin'],['Copy word','copy']].forEach(([l,a],i)=>s+=btn(40+i*112,820,106,l,a,a==='spin'&&spin));
-  ['H','X','S','T'].forEach((k,i)=>s+=btn(960+i*150,820,140,'Compile '+k,'c'+k));
+  for(let k=1;k<n;k++){const x=40+(k-1)*108;s+=btn(x,775,50,'σ'+k,'g'+k)+btn(x+52,775,50,'σ'+k+'⁻¹','g-'+k)}
+  [['Anyons −','less'],['Anyons +','more'],['Charge '+(q?'τ':'1'),'q'],['Undo','undo'],['Clear','clear'],['Random','rand'],['Spin','spin'],['Copy word','copy']].forEach(([l,a],k)=>s+=btn(40+k*112,820,106,l,a,a==='spin'&&spin));
+  ['H','X','S','T'].forEach((k,j)=>s+=btn(960+j*150,820,140,'Compile '+k,'c'+k));
   s+=T(900,765,note,'#ffd166',14);
   const w=word.map(sg).join(' ');s+=T(40,880,'Word: '+(w.length>170?'… '+w.slice(-170):w||'empty'),'#c9d4e8',13);
-  G.innerHTML=s}
+  G.innerHTML=s;
+}
+
+// =============== MODIFIED ACT ===============
 function act(a){
-  if(/^m\d$/.test(a)){mode=+a[1];return draw()}
+  if(/^m\d$/.test(a)){
+    mode=+a[1];
+    const fo=document.getElementById('binFO');
+    if(fo)fo.style.display=(mode===3)?'block':'none';
+    if(mode<3&&AUDIO.ctx&&AUDIO.on){
+      // keep audio on but stop sending fresh samples; old buffer loops
+    }
+    return draw();
+  }
   if(/^p\d$/.test(a)){pick=+a[1];return draw()}
+  if(a==='audio'){toggleAudio();return}
+  if(a==='detail'){GPH_DETAIL=(GPH_DETAIL+1)%4;return draw()}
+  if(a.startsWith('detail')&&a.length>6){GPH_DETAIL=+a.slice(6);return draw()}
+  if(a==='dual'){GPH_DUAL=!GPH_DUAL;return draw()}
+  if(a==='hallnu'){HALL_IDX=(HALL_IDX+1)%HALL_NU_TABLE.length;return draw()}
+  if(a.startsWith('hallnu')&&a.length>6){HALL_IDX=+a.slice(6);return draw()}
+  if(a==='hallb'){HALL_B=(HALL_B+1)%3;return draw()}
   if(a==='size'){pi=(pi+1)%3;newKey();return draw()}
   if(a==='key'){newKey();return draw()}
   if(a==='step'){if(step===4)newKey();else{step++;if(step===2)measure();if(step===3)fourier();if(step===4)recover()}return draw()}
@@ -201,18 +707,69 @@ function act(a){
   else if(a==='copy'){const t=word.map(sg).join(' ');try{navigator.clipboard.writeText(t).catch(()=>{});note='Copy requested.'}catch(e){note='Copy is blocked here.'}}
   else if(a==='less'){n--;reset()}else if(a==='more'){n++;reset()}
   else if(a==='q'){q^=1;reset()}else if(a==='undo')word.pop();
-  else if(a==='rand')for(let i=0;i<6;i++)word.push((1+Math.floor(Math.random()*(n-1)))*(Math.random()<.5?-1:1));
+  else if(a==='rand')for(let k=0;k<6;k++)word.push((1+Math.floor(Math.random()*(n-1)))*(Math.random()<.5?-1:1));
   else if(a==='spin')spin=!spin;
   else if(a.startsWith('tab'))tab=+a[3];
-  if(!['copy','spin'].includes(a)&&!a.startsWith('tab'))note='';
-  draw()}
+  if(!['copy','spin','audio','detail','dual','hallnu','hallb'].includes(a)&&!a.startsWith('tab')&&!a.startsWith('detail')&&!a.startsWith('hallnu'))note='';
+  draw();
+}
+
+// =============== BINARY OVERLAY INIT ===============
+function initBinOverlay(){
+  const inp=document.getElementById('binInput');
+  const cnt=document.getElementById('binCount');
+  const apply=document.getElementById('binApply');
+  const clear=document.getElementById('binClear');
+  const rand=document.getElementById('binRand');
+  if(!inp)return;
+  inp.value=BIN_STR;
+  function refresh(){
+    const raw=inp.value.replace(/[^01]/g,'');
+    cnt.textContent=raw.length+' bits';
+    cnt.style.color=raw.length>0?'#7bd88f':'#1f7a3d';
+  }
+  inp.addEventListener('input',refresh);
+  inp.addEventListener('keydown',e=>{
+    if(e.key.length===1&&!/[01]/.test(e.key)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();
+  });
+  if(apply)apply.addEventListener('click',()=>{
+    BIN_STR=inp.value.replace(/[^01]/g,'');
+    binBuildAudio();draw();
+  });
+  if(clear)clear.addEventListener('click',()=>{
+    inp.value='';BIN_STR='';BIN_AUDIO.n=0;refresh();draw();
+  });
+  if(rand)rand.addEventListener('click',()=>{
+    let s='';
+    for(let k=0;k<256;k++)s+=Math.random()<0.5?'0':'1';
+    inp.value=s;BIN_STR=s;binBuildAudio();refresh();draw();
+  });
+  refresh();
+  binBuildAudio();
+}
+
+// =============== MAIN LOOP (animation frame counter) ===============
+let i=0;
 const root=document.documentElement;
-root.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a]');if(b)act(b.getAttribute('data-a'));else drag=e.clientX});
+root.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-a]');
+  if(b)act(b.getAttribute('data-a'));
+  else drag=e.clientX;
+});
 addEventListener('pointermove',e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;draw()}});
-addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
-addEventListener('keydown',e=>{if(mode)return;const m=e.code.match(/^Digit([1-7])$/);
+addEventListener('pointerup',()=>drag=null);
+addEventListener('pointercancel',()=>drag=null);
+addEventListener('keydown',e=>{if(mode>=3)return;const m=e.code.match(/^Digit([1-7])$/);
   if(m&&+m[1]<n&&!e.ctrlKey&&!e.metaKey)act('g'+(e.shiftKey?'-':'')+m[1]);else if(e.key==='Backspace'){e.preventDefault();act('undo')}});
-(function tick(){if(spin&&drag===null){yaw+=.006;draw()}requestAnimationFrame(tick)})();
+(function tick(){
+  i++;
+  if(spin&&drag===null)yaw+=.006;
+  if(spin||mode>=3)draw();
+  requestAnimationFrame(tick);
+})();
+
+// init binary overlay and draw initial frame
+initBinOverlay();
 draw();
 ]]></script>
 </svg>
