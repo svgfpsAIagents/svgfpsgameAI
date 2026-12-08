@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" height="100%" font-family="ui-monospace,Menlo,Consolas,monospace" style="background:#070b14;user-select:none;touch-action:none">
 <title>Aton Ra anyon instrument — graphene, Hall effect and Bismillah XY scope</title>
-<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons with a single-qubit braid compiler and live consistency checks, plus live X/Y oscilloscope buttons that plot the real stereo audio output of the graphene and Bismillah modes, a particle-based graphene honeycomb, a Hall-effect / fractional quantum Hall explorer, and a Bismillah binary X/Y oscilloscope with stereo audio output.</desc>
+<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons with a single-qubit braid compiler and live consistency checks, plus live X/Y oscilloscope buttons that plot the real stereo audio output, a particle-based graphene honeycomb, a Hall-effect / fractional quantum Hall explorer, a Bismillah binary X/Y oscilloscope, and a data lattice that writes up to 10,000 bits into the carbon bonds and decodes them back from the measured audio.</desc>
 <style>
 .xyr{display:flex;align-items:center;gap:6px;margin:3px 0}
 .xyr span{width:122px;flex:none}
@@ -10,224 +10,213 @@
 </style>
 <g id="g"/>
 <foreignObject id="binFO" x="900" y="180" width="500" height="380" style="display:none;pointer-events:none">
-  <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;flex-direction:column;background:rgba(7,18,8,0.94);border:2px solid #c8ff6e;padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c8ff6e;pointer-events:auto">
-    <div style="font-size:13px;letter-spacing:2px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
-      <span>BISMILLAH · BINARY SCOPE</span>
-      <span id="binCount" style="color:#1f7a3d;font-size:11px">0 bits</span>
-    </div>
-    <textarea id="binInput" spellcheck="false" style="flex:1;width:100%;background:#040803;color:#c8ff6e;border:1px solid #1f7a3d;font-family:inherit;font-size:11px;padding:6px;box-sizing:border-box;resize:none;outline:none;word-break:break-all;line-height:1.35"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-      <button id="binApply" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">APPLY</button>
-      <button id="binClear" style="flex:1;min-width:80px;background:#040803;color:#1f7a3d;border:1px solid #1f7a3d;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">CLEAR</button>
-      <button id="binRand" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">RANDOM</button>
-    </div>
-  </div>
+<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;flex-direction:column;background:rgba(7,18,8,0.94);border:2px solid #c8ff6e;padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c8ff6e;pointer-events:auto">
+<div style="font-size:13px;letter-spacing:2px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
+<span>BISMILLAH · BINARY SCOPE</span>
+<span id="binCount" style="color:#1f7a3d;font-size:11px">0 bits</span>
+</div>
+<textarea id="binInput" spellcheck="false" style="flex:1;width:100%;background:#040803;color:#c8ff6e;border:1px solid #1f7a3d;font-family:inherit;font-size:11px;padding:6px;box-sizing:border-box;resize:none;outline:none;word-break:break-all;line-height:1.35"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+<button id="binApply" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">APPLY</button>
+<button id="binClear" style="flex:1;min-width:80px;background:#040803;color:#1f7a3d;border:1px solid #1f7a3d;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">CLEAR</button>
+<button id="binRand" style="flex:1;min-width:80px;background:#040803;color:#c8ff6e;border:1px solid #c8ff6e;padding:10px;font-family:inherit;font-size:13px;cursor:pointer">RANDOM</button>
+</div>
+</div>
 </foreignObject>
 <foreignObject id="xyFO" x="900" y="118" width="690" height="350" style="display:none;pointer-events:none">
-  <div xmlns="http://www.w3.org/1999/xhtml" id="xyPanel" style="width:100%;height:100%;display:flex;gap:14px;background:rgba(6,10,20,0.97);border:2px solid #7c9cff;padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c9d4e8;pointer-events:auto">
-    <div style="position:relative;width:320px;height:320px;flex:none;border:2px solid #40527d;background:#000;box-sizing:border-box">
-      <canvas id="xyCv" width="640" height="640" style="position:absolute;left:0;top:0;width:100%;height:100%"></canvas>
-      <canvas id="xyOv" width="640" height="640" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas>
-    </div>
-    <div style="flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.25">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-        <span id="xyTitle" style="color:#e8eefc;font-size:12px">XY SCOPE</span>
-        <button id="xyClose" style="background:#111a2e;color:#e8eefc;border:1px solid #40527d;font-family:inherit;font-size:12px;cursor:pointer;padding:2px 8px">CLOSE</button>
-      </div>
-      <div id="xyFps" style="color:#7bd88f;margin-bottom:3px">FPS: -</div>
-      <div class="xyr"><span>Sampling Time</span><input id="xyN" type="range" min="128" max="4096" step="64" value="2048"/><b id="xyNv">2048</b></div>
-      <div class="xyr"><span>Gain</span><input id="xyGain" type="range" min="0.2" max="4" step="0.1" value="1.6"/><b id="xyGainv">1.6</b></div>
-      <div class="xyr"><span>Swap Channels</span><input id="xySwap" type="checkbox"/></div>
-      <div class="xyr"><span>Phosphor Decay</span><input id="xyDecay" type="checkbox" checked="checked"/></div>
-      <div class="xyr"><span>Decay Speed</span><input id="xySp" type="range" min="0.02" max="0.5" step="0.01" value="0.12"/><b id="xySpv">0.12</b></div>
-      <div class="xyr"><span>Particle spread</span><input id="xySpread" type="range" min="0" max="0.08" step="0.005" value="0.03"/><b id="xySpreadv">0.030</b></div>
-      <div class="xyr"><span>Playback Volume</span><input id="xyVol" type="range" min="0" max="1" step="0.01" value="0.42"/><b id="xyVolv">0.42</b></div>
-      <div class="xyr"><span>Source overlay</span><input id="xyRef" type="checkbox"/></div>
-      <div class="xyr"><span>Connect samples</span><input id="xyLines" type="checkbox"/></div>
-      <div id="xyStat" style="margin-top:5px;color:#7f8db0"></div>
-      <div id="xyFid" style="margin-top:3px;color:#7bd88f"></div>
-      <div id="xyPk" style="margin-top:3px;color:#7f8db0"></div>
-    </div>
-  </div>
+<div xmlns="http://www.w3.org/1999/xhtml" id="xyPanel" style="width:100%;height:100%;display:flex;gap:14px;background:rgba(6,10,20,0.97);border:2px solid #7c9cff;padding:12px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c9d4e8;pointer-events:auto">
+<div style="position:relative;width:320px;height:320px;flex:none;border:2px solid #40527d;background:#000;box-sizing:border-box">
+<canvas id="xyCv" width="640" height="640" style="position:absolute;left:0;top:0;width:100%;height:100%"></canvas>
+<canvas id="xyOv" width="640" height="640" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.25">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+<span id="xyTitle" style="color:#e8eefc;font-size:12px">XY SCOPE</span>
+<button id="xyClose" style="background:#111a2e;color:#e8eefc;border:1px solid #40527d;font-family:inherit;font-size:12px;cursor:pointer;padding:2px 8px">CLOSE</button>
+</div>
+<div id="xyFps" style="color:#7bd88f;margin-bottom:3px">FPS: -</div>
+<div class="xyr"><span>Sampling Time</span><input id="xyN" type="range" min="128" max="4096" step="64" value="2048"/><b id="xyNv">2048</b></div>
+<div class="xyr"><span>Gain</span><input id="xyGain" type="range" min="0.2" max="4" step="0.1" value="1.6"/><b id="xyGainv">1.6</b></div>
+<div class="xyr"><span>Swap Channels</span><input id="xySwap" type="checkbox"/></div>
+<div class="xyr"><span>Phosphor Decay</span><input id="xyDecay" type="checkbox" checked="checked"/></div>
+<div class="xyr"><span>Decay Speed</span><input id="xySp" type="range" min="0.02" max="0.5" step="0.01" value="0.12"/><b id="xySpv">0.12</b></div>
+<div class="xyr"><span>Particle spread</span><input id="xySpread" type="range" min="0" max="0.08" step="0.005" value="0.03"/><b id="xySpreadv">0.030</b></div>
+<div class="xyr"><span>Playback Volume</span><input id="xyVol" type="range" min="0" max="1" step="0.01" value="0.42"/><b id="xyVolv">0.42</b></div>
+<div class="xyr"><span>Source overlay</span><input id="xyRef" type="checkbox"/></div>
+<div class="xyr"><span>Connect samples</span><input id="xyLines" type="checkbox"/></div>
+<div id="xyStat" style="margin-top:5px;color:#7f8db0"></div>
+<div id="xyFid" style="margin-top:3px;color:#7bd88f"></div>
+<div id="xyPk" style="margin-top:3px;color:#7f8db0"></div>
+<div id="xyEnc" style="margin-top:3px;color:#c8ff6e"></div>
+</div>
+</div>
 </foreignObject>
 <script><![CDATA[
 // =============== EXISTING SHORANYON CORE ===============
 const P=(1+Math.sqrt(5))/2, G=document.getElementById('g');
-// complex numbers as [re,im]
 const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]], add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
 const cis=t=>[Math.cos(t),Math.sin(t)], conj=a=>[a[0],-a[1]];
-const R=[cis(-4*Math.PI/5),cis(3*Math.PI/5)];           // R^{tt}_1, R^{tt}_t
+const R=[cis(-4*Math.PI/5),cis(3*Math.PI/5)];
 const F=[[1/P,1/Math.sqrt(P)],[1/Math.sqrt(P),-1/P]];
 const B=s=>[0,1].map(i=>[0,1].map(j=>[0,1].reduce((z,k)=>add(z,mul([F[i][k]*F[k][j],0],s>0?R[k]:conj(R[k]))),[0,0])));
-// fusion paths x0=1, x1=t, ..., xn=q, never two vacua in a row
 function basis(n,q){let a=[[0,1]];for(let k=2;k<=n;k++)a=a.flatMap(x=>(x[k-1]?[0,1]:[1]).map(v=>[...x,v]));return a.filter(x=>x[n]===q)}
 function braid(bs,v,i,s){
-  const at=new Map(bs.map((x,k)=>[x.join(''),k])), out=bs.map(()=>[0,0]);
-  bs.forEach((x,k)=>{const a=x[i-1],b=x[i],c=x[i+1];
-    if(a&&c){const M=B(s);for(const e of[0,1]){const y=x.slice();y[i]=e;const j=at.get(y.join(''));out[j]=add(out[j],mul(M[e][b],v[k]))}}
-    else{const r=R[(a||c)?1:0];out[k]=add(out[k],mul(s>0?r:conj(r),v[k]))}});
-  return out}
+const at=new Map(bs.map((x,k)=>[x.join(''),k])), out=bs.map(()=>[0,0]);
+bs.forEach((x,k)=>{const a=x[i-1],b=x[i],c=x[i+1];
+if(a&&c){const M=B(s);for(const e of[0,1]){const y=x.slice();y[i]=e;const j=at.get(y.join(''));out[j]=add(out[j],mul(M[e][b],v[k]))}}
+else{const r=R[(a||c)?1:0];out[k]=add(out[k],mul(s>0?r:conj(r),v[k]))}});
+return out}
 function pairVac(bs,v,i){let p=0;const t=new Map();
-  bs.forEach((x,k)=>{const a=x[i-1],b=x[i],c=x[i+1];
-    if(a&&c){const key=x.map((y,j)=>j===i?'_':y).join('');t.set(key,add(t.get(key)||[0,0],mul([F[0][b],0],v[k])))}
-    else if(!a&&!c)p+=v[k][0]**2+v[k][1]**2});
-  for(const z of t.values())p+=z[0]**2+z[1]**2;return p}
-// ---- consistency checks ----
+bs.forEach((x,k)=>{const a=x[i-1],b=x[i],c=x[i+1];
+if(a&&c){const key=x.map((y,j)=>j===i?'_':y).join('');t.set(key,add(t.get(key)||[0,0],mul([F[0][b],0],v[k])))}
+else if(!a&&!c)p+=v[k][0]**2+v[k][1]**2});
+for(const z of t.values())p+=z[0]**2+z[1]**2;return p}
 function Fs(a,b,c,d,e,f){const N=(x,y,z)=>x+y+z!==1;
-  if(!(N(a,b,e)&&N(e,c,d)&&N(b,c,f)&&N(a,f,d)))return 0;
-  return a&&b&&c&&d?F[e][f]:1}
+if(!(N(a,b,e)&&N(e,c,d)&&N(b,c,f)&&N(a,f,d)))return 0;
+return a&&b&&c&&d?F[e][f]:1}
 function checks(){
-  let pent=0;
-  for(let m=0;m<512;m++){const[a,b,c,d,e,p,q,r,s]=[...Array(9)].map((_,i)=>m>>i&1);
-    const N=(x,y,z)=>x+y+z!==1;
-    if(!(N(a,b,p)&&N(p,c,q)&&N(q,d,e)&&N(c,d,r)&&N(b,r,s)&&N(a,s,e)))continue;
-    let rhs=0;for(const t of[0,1])rhs+=Fs(a,b,c,q,p,t)*Fs(a,t,d,e,q,s)*Fs(b,c,d,s,t,r);
-    pent=Math.max(pent,Math.abs(Fs(p,c,d,e,q,r)*Fs(a,b,r,e,p,s)-rhs))}
-  let hex=0;const mid=[[1,0],R[1]];
-  for(const i of[0,1])for(const j of[0,1]){const l=mul(mul(R[i],[F[i][j],0]),R[j]);
-    const r=[0,1].reduce((z,k)=>add(z,mul([F[i][k]*F[k][j],0],mid[k])),[0,0]);hex=Math.max(hex,Math.hypot(l[0]-r[0],l[1]-r[1]))}
-  let yb=0,far=0,uni=0;
-  for(const q of[0,1]){const bs=basis(8,q);
-    bs.forEach((_,k)=>{const v=bs.map((_,j)=>[+(j===k),0]),run=w=>w.reduce((u,i)=>braid(bs,u,i,1),v);
-      const diff=(x,y)=>Math.max(...x.map((z,j)=>Math.hypot(z[0]-y[j][0],z[1]-y[j][1])));
-      for(let i=1;i<7;i++)yb=Math.max(yb,diff(run([i,i+1,i]),run([i+1,i,i+1])));
-      far=Math.max(far,diff(run([1,5]),run([5,1])));
-      for(let i=1;i<8;i++)uni=Math.max(uni,Math.abs(run([i]).reduce((s,z)=>s+z[0]**2+z[1]**2,0)-1))})}
-  return[['Pentagon',pent],['Hexagon',hex],['Yang-Baxter, 8 anyons',yb],['Distant braids commute',far],['Norm preserved',uni]]}
-// ---- single-qubit compiler (meet in the middle, SU(2) up to phase) ----
+let pent=0;
+for(let m=0;m<512;m++){const[a,b,c,d,e,p,q,r,s]=[...Array(9)].map((_,i)=>m>>i&1);
+const N=(x,y,z)=>x+y+z!==1;
+if(!(N(a,b,p)&&N(p,c,q)&&N(q,d,e)&&N(c,d,r)&&N(b,r,s)&&N(a,s,e)))continue;
+let rhs=0;for(const t of[0,1])rhs+=Fs(a,b,c,q,p,t)*Fs(a,t,d,e,q,s)*Fs(b,c,d,s,t,r);
+pent=Math.max(pent,Math.abs(Fs(p,c,d,e,q,r)*Fs(a,b,r,e,p,s)-rhs))}
+let hex=0;const mid=[[1,0],R[1]];
+for(const i of[0,1])for(const j of[0,1]){const l=mul(mul(R[i],[F[i][j],0]),R[j]);
+const r=[0,1].reduce((z,k)=>add(z,mul([F[i][k]*F[k][j],0],mid[k])),[0,0]);hex=Math.max(hex,Math.hypot(l[0]-r[0],l[1]-r[1]))}
+let yb=0,far=0,uni=0;
+for(const q of[0,1]){const bs=basis(8,q);
+bs.forEach((_,k)=>{const v=bs.map((_,j)=>[+(j===k),0]),run=w=>w.reduce((u,i)=>braid(bs,u,i,1),v);
+const diff=(x,y)=>Math.max(...x.map((z,j)=>Math.hypot(z[0]-y[j][0],z[1]-y[j][1])));
+for(let i=1;i<7;i++)yb=Math.max(yb,diff(run([i,i+1,i]),run([i+1,i,i+1])));
+far=Math.max(far,diff(run([1,5]),run([5,1])));
+for(let i=1;i<8;i++)uni=Math.max(uni,Math.abs(run([i]).reduce((s,z)=>s+z[0]**2+z[1]**2,0)-1))})}
+return[['Pentagon',pent],['Hexagon',hex],['Yang-Baxter, 8 anyons',yb],['Distant braids commute',far],['Norm preserved',uni]]}
 const qm=(p,q)=>{const a=[p[0],p[1]],b=[p[2],p[3]],c=[q[0],q[1]],d=[q[2],q[3]];
-  const x=mul(a,c),y=mul(b,conj(d));return[x[0]-y[0],x[1]-y[1],...add(mul(a,d),mul(b,conj(c)))]};
+const x=mul(a,c),y=mul(b,conj(d));return[x[0]-y[0],x[1]-y[1],...add(mul(a,d),mul(b,conj(c)))]};
 function su2(M){const det=add(mul(M[0][0],M[1][1]),mul([-1,0],mul(M[0][1],M[1][0])));
-  const k=cis(-Math.atan2(det[1],det[0])/2);return[...mul(k,M[0][0]),...mul(k,M[0][1])]}
+const k=cis(-Math.atan2(det[1],det[0])/2);return[...mul(k,M[0][0]),...mul(k,M[0][1])]}
 const cell=(q,o)=>q.reduce((k,x,i)=>k*64+Math.floor(x/.05)+o[i]+32,0);
 let table=null,grid=null;
 function build(){
-  const bs=basis(3,1),gens=[1,-1,2,-2].map(g=>{const c=[0,1].map(k=>braid(bs,[[+!k,0],[k,0]],Math.abs(g),Math.sign(g)));
-    return[g,su2([[c[0][0],c[1][0]],[c[0][1],c[1][1]]])]});
-  table=[{q:[1,0,0,0],w:[]}];grid=new Map();const seen=new Set();let front=table;
-  const key=q=>{const s=q.find(x=>Math.abs(x)>1e-6)<0?-1:1;return q.map(x=>Math.round(s*x*1e6)).join()};
-  seen.add(key(table[0].q));
-  for(let L=0;L<13;L++){const next=[];
-    for(const e of front)for(const[g,m]of gens){const q=qm(m,e.q),k=key(q);if(!seen.has(k)){seen.add(k);next.push({q,w:[...e.w,g]})}}
-    table=table.concat(next);front=next}
-  for(const e of table)for(const s of[1,-1]){const q=e.q.map(x=>x*s),k=cell(q,[0,0,0,0]);(grid.get(k)||grid.set(k,[]).get(k)).push([q,e])}}
+const bs=basis(3,1),gens=[1,-1,2,-2].map(g=>{const c=[0,1].map(k=>braid(bs,[[+!k,0],[k,0]],Math.abs(g),Math.sign(g)));
+return[g,su2([[c[0][0],c[1][0]],[c[0][1],c[1][1]]])]});
+table=[{q:[1,0,0,0],w:[]}];grid=new Map();const seen=new Set();let front=table;
+const key=q=>{const s=q.find(x=>Math.abs(x)>1e-6)<0?-1:1;return q.map(x=>Math.round(s*x*1e6)).join()};
+seen.add(key(table[0].q));
+for(let L=0;L<13;L++){const next=[];
+for(const e of front)for(const[g,m]of gens){const q=qm(m,e.q),k=key(q);if(!seen.has(k)){seen.add(k);next.push({q,w:[...e.w,g]})}}
+table=table.concat(next);front=next}
+for(const e of table)for(const s of[1,-1]){const q=e.q.map(x=>x*s),k=cell(q,[0,0,0,0]);(grid.get(k)||grid.set(k,[]).get(k)).push([q,e])}}
 function compile(T){
-  if(!table)build();
-  const off=[...Array(81)].map((_,m)=>[0,1,2,3].map(i=>Math.floor(m/3**i)%3-1));
-  let best=-1,word=[];
-  for(const A of table){const need=qm([A.q[0],-A.q[1],-A.q[2],-A.q[3]],T);
-    for(const o of off)for(const[q,e]of grid.get(cell(need,o))||[]){const c=q[0]*need[0]+q[1]*need[1]+q[2]*need[2]+q[3]*need[3];
-      if(c>best){best=c;word=[...e.w,...A.w]}}}
-  return{word,err:Math.sqrt(Math.max(0,2-2*best))}}
+if(!table)build();
+const off=[...Array(81)].map((_,m)=>[0,1,2,3].map(i=>Math.floor(m/3**i)%3-1));
+let best=-1,word=[];
+for(const A of table){const need=qm([A.q[0],-A.q[1],-A.q[2],-A.q[3]],T);
+for(const o of off)for(const[q,e]of grid.get(cell(need,o))||[]){const c=q[0]*need[0]+q[1]*need[1]+q[2]*need[2]+q[3]*need[3];
+if(c>best){best=c;word=[...e.w,...A.w]}}}
+return{word,err:Math.sqrt(Math.max(0,2-2*best))}}
 const h=Math.SQRT1_2, TARGET={
-  H:[[[h,0],[h,0]],[[h,0],[-h,0]]], X:[[[0,0],[1,0]],[[1,0],[0,0]]],
-  S:[[[1,0],[0,0]],[[0,0],[0,1]]], T:[[[1,0],[0,0]],[[0,0],cis(Math.PI/4)]]};
-// ---- state ----
+H:[[[h,0],[h,0]],[[h,0],[-h,0]]], X:[[[0,0],[1,0]],[[1,0],[0,0]]],
+S:[[[1,0],[0,0]],[[0,0],[0,1]]], T:[[[1,0],[0,0]],[[0,0],cis(Math.PI/4)]]};
 let n=3,q=1,word=[],yaw=.45,spin=false,drag=null,note='Add a braid, or compile a gate.',tab=0;
 const results=checks();
 const reset=()=>{word=[];if(n<3)n=3;if(n>8)n=8;if(!basis(n,q).length)q=1};
 function state(){const bs=basis(n,q);let v=bs.map((_,k)=>[+!k,0]);for(const g of word)v=braid(bs,v,Math.abs(g),Math.sign(g));return{bs,v}}
-
-// ---- shared 3D ----
 let mode=0,pitch=.55;
 const p3=(x,y,z)=>{const X=x*Math.cos(yaw)+z*Math.sin(yaw),Z=z*Math.cos(yaw)-x*Math.sin(yaw);
-  return[450+X,430+y*Math.cos(pitch)-Z*Math.sin(pitch),y*Math.sin(pitch)+Z*Math.cos(pitch)]};
+return[450+X,430+y*Math.cos(pitch)-Z*Math.sin(pitch),y*Math.sin(pitch)+Z*Math.cos(pitch)]};
 const dot=(p,r,c,o=1)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${c}" opacity="${o}"/>`;
-// decorative golden-angle cloud (no physical meaning)
 const cloud=()=>[...Array(420)].map((_,i)=>{const y=1-2*(i+.5)/420,r=Math.sqrt(1-y*y),a=i*2*Math.PI/(P*P);return dot(p3(330*r*Math.cos(a),330*y,330*r*Math.sin(a)),1.5,'#4fd1e8',.28)}).join('');
-// ---- Shor on a toy curve y^2 = x^3 + 7 (mod p) ----
 const PR=[13,43,67];let pi=1,E=null,step=0;
 const md=(a,m)=>(a%m+m)%m, inv=(a,m)=>{for(let i=1;i<m;i++)if(a*i%m===1)return i};
 function ec(A,C,p){if(!A)return C;if(!C)return A;if(A[0]===C[0]&&md(A[1]+C[1],p)===0)return null;
-  const l=A[0]===C[0]?md(3*A[0]*A[0]*inv(md(2*A[1],p),p),p):md((C[1]-A[1])*inv(md(C[0]-A[0],p),p),p),x=md(l*l-A[0]-C[0],p);
-  return[x,md(l*(A[0]-x)-A[1],p)]}
+const l=A[0]===C[0]?md(3*A[0]*A[0]*inv(md(2*A[1],p),p),p):md((C[1]-A[1])*inv(md(C[0]-A[0],p),p),p),x=md(l*l-A[0]-C[0],p);
+return[x,md(l*(A[0]-x)-A[1],p)]}
 function newKey(){const p=PR[pi],pts=[];for(let x=0;x<p;x++)for(let y=0;y<p;y++)if(md(y*y-x*x*x-7,p)===0)pts.push([x,y]);
-  const r=pts.length+1,G0=pts[0],mults=g=>{const m=[null];for(let i=1;i<r;i++)m.push(ec(m[i-1],g,p));return m};
-  const gm=mults(G0),Q=gm[1+Math.floor(Math.random()*(r-1))];E={p,r,pts,G:G0,gm,Q,qm:mults(Q)};step=0}
+const r=pts.length+1,G0=pts[0],mults=g=>{const m=[null];for(let i=1;i<r;i++)m.push(ec(m[i-1],g,p));return m};
+const gm=mults(G0),Q=gm[1+Math.floor(Math.random()*(r-1))];E={p,r,pts,G:G0,gm,Q,qm:mults(Q)};step=0}
 function measure(){const{r,p,gm,qm}=E,f=[];for(let a=0;a<r;a++)for(let b=0;b<r;b++)f.push(String(ec(gm[a],qm[b],p)));
-  E.f=f;E.seen=f[Math.floor(Math.random()*f.length)];E.line=[];f.forEach((v,i)=>{if(v===E.seen)E.line.push([Math.floor(i/r),i%r])})}
+E.f=f;E.seen=f[Math.floor(Math.random()*f.length)];E.line=[];f.forEach((v,i)=>{if(v===E.seen)E.line.push([Math.floor(i/r),i%r])})}
 function fourier(){const{r,line}=E,c=[...Array(r)].map((_,i)=>Math.cos(2*Math.PI*i/r)),sn=c.map((_,i)=>Math.sin(2*Math.PI*i/r));
-  E.peaks=[];E.total=0;for(let j=0;j<r;j++)for(let k=0;k<r;k++){let x=0,y=0;for(const[a,b]of line){const t=(j*a+k*b)%r;x+=c[t];y+=sn[t]}
-    const P2=(x*x+y*y)/(r*r*line.length);E.total+=P2;if(P2>1e-9)E.peaks.push([j,k,P2])}}
+E.peaks=[];E.total=0;for(let j=0;j<r;j++)for(let k=0;k<r;k++){let x=0,y=0;for(const[a,b]of line){const t=(j*a+k*b)%r;x+=c[t];y+=sn[t]}
+const P2=(x*x+y*y)/(r*r*line.length);E.total+=P2;if(P2>1e-9)E.peaks.push([j,k,P2])}}
 function recover(){const{r,peaks,gm,Q}=E,u=peaks.filter(z=>z[0]),[j,k]=u[Math.floor(Math.random()*u.length)];
-  E.j=j;E.k=k;E.d=k*inv(j,r)%r;E.ok=String(gm[E.d])===String(Q)}
+E.j=j;E.k=k;E.d=k*inv(j,r)%r;E.ok=String(gm[E.d])===String(Q)}
 function shorView(){if(!E)newKey();const{r,p,pts,G:g,Q}=E;
-  const tor=(a,b)=>{const u=2*Math.PI*a/r,v=2*Math.PI*b/r,w=250+105*Math.cos(v);return p3(w*Math.cos(u),105*Math.sin(v),w*Math.sin(u))};
-  let list=[];
-  if(step<2)for(let a=0;a<r;a++)for(let b=0;b<r;b++)list.push([tor(a,b),r>50?1.8:3,step?'#34456e':`hsl(${(a*37+b*11)%360},70%,60%)`]);
-  else{for(let a=0;a<r;a+=2)for(let b=0;b<r;b+=2)list.push([tor(a,b),1.2,'#34456e']);
-    (step===2?E.line:E.peaks).forEach(([a,b])=>list.push([tor(a,b),6,step===2?'#ffd166':'#7bd88f']));
-    if(step===4)list.push([tor(E.j,E.k),13,'#ff7a59'])}
-  let s=list.sort((a,b)=>a[0][2]-b[0][2]).map(z=>dot(...z)).join('');
-  const cap=['Superposition: every pair (a,b) on the torus','Measure the point register: one winding line survives','Fourier transform: interference leaves peaks at k = jd','Read one peak and solve for the key'];
-  s+=T(40,110,step?cap[step-1]:'Torus of all exponent pairs (a,b). Press Step.','#c9d4e8',16);
-  s+=T(900,95,`Toy curve y² = x³ + 7 over F${p}, group order ${r}`,'#e8eefc',17)+T(900,122,`G = (${g})   public key Q = (${Q})`);
-  s+=`<rect x="900" y="145" width="402" height="402" fill="#0d1424" stroke="#40527d"/>`;
-  pts.forEach(([x,y])=>{const hit=x===Q[0]&&y===Q[1];s+=dot([904+x*394/p,543-y*394/p],hit?8:3.5,hit?'#ff7a59':'#4fd1e8')});
-  let info=step>1?`Measured point (${E.seen||''}), ${E.line.length} pairs remain`:'';
-  s+=T(900,580,info);
-  if(step>2)s+=T(900,610,`${E.peaks.length} peaks, total probability ${E.total.toFixed(6)}`);
-  if(step>3)s+=T(900,640,`j = ${E.j}, k = ${E.k}, d = k·j⁻¹ mod ${r} = ${E.d}`,'#ffd166',17)+T(900,668,E.ok?'Check: dG equals Q. Toy key recovered.':'Check failed',E.ok?'#7bd88f':'#ff7a59',17);
-  ['Classical simulation of the ideal algorithm on a tiny curve.','Bitcoin uses this equation over a 256-bit field.','This method cannot scale to a real key on any ordinary computer.'].forEach((l,i)=>s+=T(900,710+i*24,l,'#7f8db0',13));
-  return s+btn(40,820,150,'Step '+(step<4?step+1:'again'),'step')+btn(200,820,150,'New toy key','key')+btn(360,820,170,'Field size '+p,'size')}
-// ---- author's polygon progression ----
+const tor=(a,b)=>{const u=2*Math.PI*a/r,v=2*Math.PI*b/r,w=250+105*Math.cos(v);return p3(w*Math.cos(u),105*Math.sin(v),w*Math.sin(u))};
+let list=[];
+if(step<2)for(let a=0;a<r;a++)for(let b=0;b<r;b++)list.push([tor(a,b),r>50?1.8:3,step?'#34456e':`hsl(${(a*37+b*11)%360},70%,60%)`]);
+else{for(let a=0;a<r;a+=2)for(let b=0;b<r;b+=2)list.push([tor(a,b),1.2,'#34456e']);
+(step===2?E.line:E.peaks).forEach(([a,b])=>list.push([tor(a,b),6,step===2?'#ffd166':'#7bd88f']));
+if(step===4)list.push([tor(E.j,E.k),13,'#ff7a59'])}
+let s=list.sort((a,b)=>a[0][2]-b[0][2]).map(z=>dot(...z)).join('');
+const cap=['Superposition: every pair (a,b) on the torus','Measure the point register: one winding line survives','Fourier transform: interference leaves peaks at k = jd','Read one peak and solve for the key'];
+s+=T(40,110,step?cap[step-1]:'Torus of all exponent pairs (a,b). Press Step.','#c9d4e8',16);
+s+=T(900,95,`Toy curve y² = x³ + 7 over F${p}, group order ${r}`,'#e8eefc',17)+T(900,122,`G = (${g}) public key Q = (${Q})`);
+s+=`<rect x="900" y="145" width="402" height="402" fill="#0d1424" stroke="#40527d"/>`;
+pts.forEach(([x,y])=>{const hit=x===Q[0]&&y===Q[1];s+=dot([904+x*394/p,543-y*394/p],hit?8:3.5,hit?'#ff7a59':'#4fd1e8')});
+let info=step>1?`Measured point (${E.seen||''}), ${E.line.length} pairs remain`:'';
+s+=T(900,580,info);
+if(step>2)s+=T(900,610,`${E.peaks.length} peaks, total probability ${E.total.toFixed(6)}`);
+if(step>3)s+=T(900,640,`j = ${E.j}, k = ${E.k}, d = k·j⁻¹ mod ${r} = ${E.d}`,'#ffd166',17)+T(900,668,E.ok?'Check: dG equals Q. Toy key recovered.':'Check failed',E.ok?'#7bd88f':'#ff7a59',17);
+['Classical simulation of the ideal algorithm on a tiny curve.','Bitcoin uses this equation over a 256-bit field.','This method cannot scale to a real key on any ordinary computer.'].forEach((l,i)=>s+=T(900,710+i*24,l,'#7f8db0',13));
+return s+btn(40,820,150,'Step '+(step<4?step+1:'again'),'step')+btn(200,820,150,'New toy key','key')+btn(360,820,170,'Field size '+p,'size')}
 const NP=[1,2,4,3,4,5,6,7,8],NI=[0,1,2,3,4,5,6,7,8],NAME=['point','line','parallel lines','triangle','square','pentagon','hexagon','heptagon','octagon'];
 let pick=8;
 function polyView(){let s=cloud();
-  const order=[...Array(9).keys()].map(i=>{const rad=40+i*27,z=(i-4)*55,n=i+1===4?3:i;
-    const pts=i===0?[[0,0]]:i===1?[[0,-rad],[0,rad]]:i===2?[[-rad/2,-rad],[-rad/2,rad],null,[rad/2,-rad],[rad/2,rad]]:[...Array(i+1)].map((_,k)=>{const a=k*2*Math.PI/i;return[rad*Math.cos(a),rad*Math.sin(a)]});
-    return{i,z,q:pts.map(v=>v&&p3(v[0],v[1],z)),d:p3(0,0,z)[2]}}).sort((a,b)=>a.d-b.d);
-  for(const{i,q}of order){const c=i===pick?'#ffd166':COL[i%8];
-    if(i===0)s+=dot(q[0],8,c);else s+=`<path d="${q.map((v,k)=>v?(k&&q[k-1]?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1):'').join('')}" fill="none" stroke="${c}" stroke-width="${i===pick?7:3}"/>`}
-  s+=T(40,110,'Aston Walker’s polygon progression (2024)','#e8eefc',20)+T(40,138,'4 = time. The shape is the “Thaqalayn” (الثقلين).','#c9d4e8');
-  ['Shape','nᵖ','nⁱ','Fib','τ states'].forEach((h,k)=>s+=T([900,1120,1210,1310,1430][k],120,h,'#7f8db0'));
-  for(let i=0;i<9;i++){const y=160+i*40,fib=[0,1,1,2,3,5,8,13,21][i];
-    s+=btn(900,y-23,190,NAME[i],'p'+i,i===pick)+T(1120,y,NP[i])+T(1210,y,NI[i])+T(1310,y,fib,'#ffd166')+T(1430,y,basis(i+1,0).length,'#7bd88f')}
-  return s+T(900,550,'τ states: computed here for 1 to 9 anyons, total charge 1.','#7f8db0',13)+T(900,574,'The counts match your Fib labels. Shapes do not enter the physics.','#7f8db0',13)}
-// ---- drawing ----
+const order=[...Array(9).keys()].map(i=>{const rad=40+i*27,z=(i-4)*55,n=i+1===4?3:i;
+const pts=i===0?[[0,0]]:i===1?[[0,-rad],[0,rad]]:i===2?[[-rad/2,-rad],[-rad/2,rad],null,[rad/2,-rad],[rad/2,rad]]:[...Array(i+1)].map((_,k)=>{const a=k*2*Math.PI/i;return[rad*Math.cos(a),rad*Math.sin(a)]});
+return{i,z,q:pts.map(v=>v&&p3(v[0],v[1],z)),d:p3(0,0,z)[2]}}).sort((a,b)=>a.d-b.d);
+for(const{i,q}of order){const c=i===pick?'#ffd166':COL[i%8];
+if(i===0)s+=dot(q[0],8,c);else s+=`<path d="${q.map((v,k)=>v?(k&&q[k-1]?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1):'').join('')}" fill="none" stroke="${c}" stroke-width="${i===pick?7:3}"/>`}
+s+=T(40,110,'Aston Walker’s polygon progression (2024)','#e8eefc',20)+T(40,138,'4 = time. The shape is the “Thaqalayn” (الثقلين).','#c9d4e8');
+['Shape','nᵖ','nⁱ','Fib','τ states'].forEach((h,k)=>s+=T([900,1120,1210,1310,1430][k],120,h,'#7f8db0'));
+for(let i=0;i<9;i++){const y=160+i*40,fib=[0,1,1,2,3,5,8,13,21][i];
+s+=btn(900,y-23,190,NAME[i],'p'+i,i===pick)+T(1120,y,NP[i])+T(1210,y,NI[i])+T(1310,y,fib,'#ffd166')+T(1430,y,basis(i+1,0).length,'#7bd88f')}
+return s+T(900,550,'τ states: computed here for 1 to 9 anyons, total charge 1.','#7f8db0',13)+T(900,574,'The counts match your Fib labels. Shapes do not enter the physics.','#7f8db0',13)}
 const T=(x,y,s,c='#c9d4e8',z=15,a='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" text-anchor="${a}">${s}</text>`;
 const btn=(x,y,w,label,act,on)=>`<g data-a="${act}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="34" rx="5" fill="${on?'#2b3d66':'#111a2e'}" stroke="#40527d"/>${T(x+w/2,y+22,label,'#e8eefc',14,'middle')}</g>`;
 const COL=['#ff7a59','#ffd166','#7bd88f','#4fd1e8','#7c9cff','#c08cff','#ff8ac2','#e8eefc'];
 const sg=g=>'σ'+Math.abs(g)+(g<0?'⁻¹':'');
 function braidView(){
-  const w=word.slice(-24),pos=[...Array(n).keys()],who=pos.slice(),dx=Math.min(120,640/(n-1)),dy=Math.min(70,600/Math.max(1,w.length));
-  for(const g of word.slice(0,-24)){const i=Math.abs(g)-1;[who[i],who[i+1]]=[who[i+1],who[i]]}
-  const X=i=>(i-(n-1)/2)*dx, pr=(x,y,z)=>[450+x*Math.cos(yaw)+z*Math.sin(yaw),y+(z*Math.cos(yaw)-x*Math.sin(yaw))*.22,z*Math.cos(yaw)-x*Math.sin(yaw)];
-  const seg=[];let y=720;
-  for(const g of w.length?w:[0]){const i=Math.abs(g)-1;
-    for(let k=0;k<10;k++){const at=t=>who.map((id,j)=>{let x=X(j),z=0;
-        if(g&&(j===i||j===i+1)){const a=Math.PI*t,m=(X(i)+X(i+1))/2,d=j===i?-1:1;x=m+d*dx/2*Math.cos(a);z=-d*Math.sign(g)*dx/2*Math.sin(a)}
-        return[id,pr(x,y-t*(w.length?dy:600),z)]});
-      const a=at(k/10),b=at((k+1)/10);a.forEach(([id,p],j)=>seg.push([id,p,b[j][1]]))}
-    if(g)[who[i],who[i+1]]=[who[i+1],who[i]];y-=w.length?dy:600}
-  seg.sort((a,b)=>a[1][2]+a[2][2]-b[1][2]-b[2][2]);
-  let s=seg.map(([id,a,b])=>{const l=`x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`;return`<line ${l} stroke="#070b14" stroke-width="13"/><line ${l} stroke="${COL[id]}" stroke-width="6" stroke-linecap="round"/>`}).join('');
-  who.forEach((id,j)=>{const p=pr(X(j),y,0);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="15" fill="${COL[id]}"/><circle cx="${p[0]-4}" cy="${p[1]-5}" r="5" fill="#fff" opacity=".75"/><circle cx="${p[0]}" cy="${p[1]}" r="25" fill="${COL[id]}" opacity=".18"/>`+T(p[0],p[1]-20,'τ'+(j+1),COL[id],15,'middle')});
-  return s+T(40,750,'time runs upward'+(word.length>24?', last 24 of '+word.length+' braids shown':''),'#7f8db0',13)}
+const w=word.slice(-24),pos=[...Array(n).keys()],who=pos.slice(),dx=Math.min(120,640/(n-1)),dy=Math.min(70,600/Math.max(1,w.length));
+for(const g of word.slice(0,-24)){const i=Math.abs(g)-1;[who[i],who[i+1]]=[who[i+1],who[i]]}
+const X=i=>(i-(n-1)/2)*dx, pr=(x,y,z)=>[450+x*Math.cos(yaw)+z*Math.sin(yaw),y+(z*Math.cos(yaw)-x*Math.sin(yaw))*.22,z*Math.cos(yaw)-x*Math.sin(yaw)];
+const seg=[];let y=720;
+for(const g of w.length?w:[0]){const i=Math.abs(g)-1;
+for(let k=0;k<10;k++){const at=t=>who.map((id,j)=>{let x=X(j),z=0;
+if(g&&(j===i||j===i+1)){const a=Math.PI*t,m=(X(i)+X(i+1))/2,d=j===i?-1:1;x=m+d*dx/2*Math.cos(a);z=-d*Math.sign(g)*dx/2*Math.sin(a)}
+return[id,pr(x,y-t*(w.length?dy:600),z)]});
+const a=at(k/10),b=at((k+1)/10);a.forEach(([id,p],j)=>seg.push([id,p,b[j][1]]))}
+if(g)[who[i],who[i+1]]=[who[i+1],who[i]];y-=w.length?dy:600}
+seg.sort((a,b)=>a[1][2]+a[2][2]-b[1][2]-b[2][2]);
+let s=seg.map(([id,a,b])=>{const l=`x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`;return`<line ${l} stroke="#070b14" stroke-width="13"/><line ${l} stroke="${COL[id]}" stroke-width="6" stroke-linecap="round"/>`}).join('');
+who.forEach((id,j)=>{const p=pr(X(j),y,0);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="15" fill="${COL[id]}"/><circle cx="${p[0]-4}" cy="${p[1]-5}" r="5" fill="#fff" opacity=".75"/><circle cx="${p[0]}" cy="${p[1]}" r="25" fill="${COL[id]}" opacity=".18"/>`+T(p[0],p[1]-20,'τ'+(j+1),COL[id],15,'middle')});
+return s+T(40,750,'time runs upward'+(word.length>24?', last 24 of '+word.length+' braids shown':''),'#7f8db0',13)}
 function side(){
-  const{bs,v}=state();let s='';
-  ['State','Checks','secp256k1'].forEach((l,i)=>s+=btn(900+i*150,70,140,l,'tab'+i,tab===i));
-  if(tab===0){
-    s+=T(900,140,`${n} anyons, total charge ${q?'τ':'1'}, Hilbert dimension ${bs.length}`);
-    const rows=bs.map((x,k)=>[x.slice(1).map(c=>c?'τ':'1').join(''),v[k]]), many=rows.length>10;
-    if(many)rows.sort((a,b)=>b[1][0]**2+b[1][1]**2-a[1][0]**2-a[1][1]**2);
-    rows.slice(0,10).forEach(([l,z],k)=>{const p=z[0]**2+z[1]**2,y=170+k*27;
-      s+=T(900,y,'|'+l+'⟩')+`<rect x="1030" y="${y-13}" width="${p*360}" height="15" fill="hsl(${Math.atan2(z[1],z[0])*180/Math.PI},75%,62%)"/>`+T(1550,y,(100*p).toFixed(2)+'%','#c9d4e8',14,'end')});
-    s+=T(900,450,(many?'10 largest shown. ':'')+'Bar colour is the complex phase.','#7f8db0',13);
-    s+=T(900,490,'Chance each neighbouring pair fuses to vacuum');
-    for(let i=1;i<n;i++){const p=pairVac(bs,v,i),y=490+i*25;s+=T(900,y,`τ${i} τ${i+1}`)+`<rect x="1030" y="${y-12}" width="${p*360}" height="13" fill="#7c9cff"/>`+T(1550,y,(100*p).toFixed(2)+'%','#c9d4e8',14,'end')}
-  }else if(tab===1){
-    s+=T(900,150,'Largest numerical error, computed on load');
-    results.forEach(([l,e],i)=>s+=T(900,190+i*34,l)+T(1550,190+i*34,e.toExponential(1)+(e<1e-9?'  pass':'  FAIL'),e<1e-9?'#7bd88f':'#ff7a59',15,'end'));
-    ['Model: ideal, noiseless braiding in the fusion-tree basis.','F = [[1/φ, 1/√φ], [1/√φ, −1/φ]]','R(1) = exp(−4πi/5), R(τ) = exp(3πi/5)'].forEach((l,i)=>s+=T(900,390+i*28,l,'#7f8db0',14))
-  }else{
-    s+=T(900,150,'Published logical estimates for 256-bit ECDLP')+T(900,185,'Source','#7f8db0')+T(1330,185,'qubits','#7f8db0',14,'end')+T(1550,185,'Toffolis','#7f8db0',14,'end');
-    [['Roetteler et al. 2017','2,330','1.3×10¹¹'],['Litinski 2023','~2,500','~2×10⁸'],['Chevignard et al. 2026','~1,100','>10¹¹'],['Google 2026, low qubit','≤1,200','9×10⁷'],['Google 2026, low gate','≤1,450','7×10⁷'],['ePrint 2026/1916','~1,450','4×10⁷']]
-     .forEach((r,i)=>s+=T(900,220+i*30,r[0])+T(1330,220+i*30,r[1],'#c9d4e8',15,'end')+T(1550,220+i*30,r[2],'#c9d4e8',15,'end'));
-    ['At 4 anyons per qubit, 1,200 qubits is 4,800 τ anyons,','before any error correction or extra workspace.','Toffoli gates must also be compiled into long braids.','This lab simulates 8 anyons at most. It breaks no keys.','Shor targets ECC and RSA, not every cipher.'].forEach((l,i)=>s+=T(900,430+i*27,l,'#ffd166',14))}
-  return s}
-
-// =============== NEW: XY AUDIO SCOPE (ported from bismillah input v3) ===============
+const{bs,v}=state();let s='';
+['State','Checks','secp256k1'].forEach((l,i)=>s+=btn(900+i*150,70,140,l,'tab'+i,tab===i));
+if(tab===0){
+s+=T(900,140,`${n} anyons, total charge ${q?'τ':'1'}, Hilbert dimension ${bs.length}`);
+const rows=bs.map((x,k)=>[x.slice(1).map(c=>c?'τ':'1').join(''),v[k]]), many=rows.length>10;
+if(many)rows.sort((a,b)=>b[1][0]**2+b[1][1]**2-a[1][0]**2-a[1][1]**2);
+rows.slice(0,10).forEach(([l,z],k)=>{const p=z[0]**2+z[1]**2,y=170+k*27;
+s+=T(900,y,'|'+l+'⟩')+`<rect x="1030" y="${y-13}" width="${p*360}" height="15" fill="hsl(${Math.atan2(z[1],z[0])*180/Math.PI},75%,62%)"/>`+T(1550,y,(100*p).toFixed(2)+'%','#c9d4e8',14,'end')});
+s+=T(900,450,(many?'10 largest shown. ':'')+'Bar colour is the complex phase.','#7f8db0',13);
+s+=T(900,490,'Chance each neighbouring pair fuses to vacuum');
+for(let i=1;i<n;i++){const p=pairVac(bs,v,i),y=490+i*25;s+=T(900,y,`τ${i} τ${i+1}`)+`<rect x="1030" y="${y-12}" width="${p*360}" height="13" fill="#7c9cff"/>`+T(1550,y,(100*p).toFixed(2)+'%','#c9d4e8',14,'end')}
+}else if(tab===1){
+s+=T(900,150,'Largest numerical error, computed on load');
+results.forEach(([l,e],i)=>s+=T(900,190+i*34,l)+T(1550,190+i*34,e.toExponential(1)+(e<1e-9?'  pass':'  FAIL'),e<1e-9?'#7bd88f':'#ff7a59',15,'end'));
+['Model: ideal, noiseless braiding in the fusion-tree basis.','F = [[1/φ, 1/√φ], [1/√φ, −1/φ]]','R(1) = exp(−4πi/5), R(τ) = exp(3πi/5)'].forEach((l,i)=>s+=T(900,390+i*28,l,'#7f8db0',14))
+}else{
+s+=T(900,150,'Published logical estimates for 256-bit ECDLP')+T(900,185,'Source','#7f8db0')+T(1330,185,'qubits','#7f8db0',14,'end')+T(1550,185,'Toffolis','#7f8db0',14,'end');
+[['Roetteler et al. 2017','2,330','1.3×10¹¹'],['Litinski 2023','~2,500','~2×10⁸'],['Chevignard et al. 2026','~1,100','>10¹¹'],['Google 2026, low qubit','≤1,200','9×10⁷'],['Google 2026, low gate','≤1,450','7×10⁷'],['ePrint 2026/1916','~1,450','4×10⁷']]
+.forEach((r,i)=>s+=T(900,220+i*30,r[0])+T(1330,220+i*30,r[1],'#c9d4e8',15,'end')+T(1550,220+i*30,r[2],'#c9d4e8',15,'end'));
+['At 4 anyons per qubit, 1,200 qubits is 4,800 τ anyons,','before any error correction or extra workspace.','Toffoli gates must also be compiled into long braids.','This lab simulates 8 anyons at most. It breaks no keys.','Shor targets ECC and RSA, not every cipher.'].forEach((l,i)=>s+=T(900,430+i*27,l,'#ffd166',14))}
+return s}
+// =============== XY AUDIO SCOPE ===============
 let AUDIO={ctx:null,node:null,kind:null,on:false,sr:48000,gain:null,shared:{x:null,y:null,n:0}};
 const WORKLET_SRC=[
 "class ScopeProc extends AudioWorkletProcessor{",
@@ -237,201 +226,191 @@ const WORKLET_SRC=[
 "registerProcessor('ziz-scope2',ScopeProc);"
 ].join('\n');
 function startAudio(){
-  if(AUDIO.ctx){if(AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();AUDIO.on=true;return}
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return;
-  try{AUDIO.ctx=new AC()}catch(e){return}
-  const ctx=AUDIO.ctx;
-  AUDIO.sr=ctx.sampleRate||48000;
-  AUDIO.gain=ctx.createGain();
-  AUDIO.gain.gain.value=0.42;
-  AUDIO.gain.connect(ctx.destination);
-  let started=false;
-  if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
-    let url=null;
-    try{url=URL.createObjectURL(new Blob([WORKLET_SRC],{type:'application/javascript'}))}catch(e){}
-    if(url){
-      ctx.audioWorklet.addModule(url).then(()=>{
-        const node=new AudioWorkletNode(ctx,'ziz-scope2',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
-        node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='worklet';
-      }).catch(()=>fallbackSP(ctx));
-      started=true;
-    }
-  }
-  if(!started)fallbackSP(ctx);
-  AUDIO.on=true;
+if(AUDIO.ctx){if(AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();AUDIO.on=true;return}
+const AC=window.AudioContext||window.webkitAudioContext;
+if(!AC)return;
+try{AUDIO.ctx=new AC()}catch(e){return}
+const ctx=AUDIO.ctx;
+AUDIO.sr=ctx.sampleRate||48000;
+AUDIO.gain=ctx.createGain();
+AUDIO.gain.gain.value=0.42;
+AUDIO.gain.connect(ctx.destination);
+let started=false;
+if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
+let url=null;
+try{url=URL.createObjectURL(new Blob([WORKLET_SRC],{type:'application/javascript'}))}catch(e){}
+if(url){
+ctx.audioWorklet.addModule(url).then(()=>{
+const node=new AudioWorkletNode(ctx,'ziz-scope2',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='worklet';
+}).catch(()=>fallbackSP(ctx));
+started=true;
+}
+}
+if(!started)fallbackSP(ctx);
+AUDIO.on=true;
 }
 function fallbackSP(ctx){
-  const node=ctx.createScriptProcessor(2048,0,2);
-  let i=0;
-  node.onaudioprocess=e=>{
-    const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);
-    const d=AUDIO.shared,n=d.n|0;
-    for(let s=0;s<L.length;s++){
-      if(!AUDIO.on||n<1||!d.x){L[s]=0;R[s]=0;continue}
-      if(i>=n)i=0;
-      L[s]=d.x[i];R[s]=d.y[i];i++;
-    }
-  };
-  node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='sp';
+const node=ctx.createScriptProcessor(2048,0,2);
+let i=0;
+node.onaudioprocess=e=>{
+const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);
+const d=AUDIO.shared,n=d.n|0;
+for(let s=0;s<L.length;s++){
+if(!AUDIO.on||n<1||!d.x){L[s]=0;R[s]=0;continue}
+if(i>=n)i=0;
+L[s]=d.x[i];R[s]=d.y[i];i++;
+}
+};
+node.connect(AUDIO.gain);AUDIO.node=node;AUDIO.kind='sp';
 }
 function toggleAudio(){
-  if(!AUDIO.ctx){startAudio();draw();return}
-  AUDIO.on=!AUDIO.on;
-  if(AUDIO.on&&AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();
-  if(AUDIO.gain)AUDIO.gain.gain.value=AUDIO.on?SCOPE.vol:0;
-  draw();
+if(!AUDIO.ctx){startAudio();draw();return}
+AUDIO.on=!AUDIO.on;
+if(AUDIO.on&&AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();
+if(AUDIO.gain)AUDIO.gain.gain.value=AUDIO.on?SCOPE.vol:0;
+draw();
 }
 function sendScopeBuf(xs,ys,n){
-  if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||n<2)return;
-  const x=new Float32Array(n),y=new Float32Array(n);
-  x.set(xs.subarray(0,n));y.set(ys.subarray(0,n));
-  TAP.src={x:x,y:y,n:n};
-  if(AUDIO.kind==='worklet')AUDIO.node.port.postMessage({x,y});
-  else{AUDIO.shared.x=x;AUDIO.shared.y=y;AUDIO.shared.n=n}
+if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||n<2)return;
+const x=new Float32Array(n),y=new Float32Array(n);
+x.set(xs.subarray(0,n));y.set(ys.subarray(0,n));
+TAP.src={x:x,y:y,n:n};
+if(AUDIO.kind==='worklet')AUDIO.node.port.postMessage({x,y});
+else{AUDIO.shared.x=x;AUDIO.shared.y=y;AUDIO.shared.n=n}
 }
-// Build audio samples by walking a list of (x,y) screen points at constant arc length
 function audioFromPoints(points,nOut){
-  if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||points.length<2)return;
-  let total=0;const lens=[];
-  for(let i=1;i<points.length;i++){
-    const dx=points[i][0]-points[i-1][0],dy=points[i][1]-points[i-1][1];
-    const l=Math.sqrt(dx*dx+dy*dy);lens.push(l);total+=l;
-  }
-  if(total<1)return;
-  let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
-  for(const p of points){
-    if(p[0]<minx)minx=p[0];if(p[0]>maxx)maxx=p[0];
-    if(p[1]<miny)miny=p[1];if(p[1]>maxy)maxy=p[1];
-  }
-  const cx=(minx+maxx)/2,cy=(miny+maxy)/2;
-  const scale=Math.max(maxx-minx,maxy-miny)/2;
-  const invS=scale>0?1/scale:0;
-  const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
-  for(let i=0;i<nOut;i++){
-    const target=(i/(nOut-1))*total;
-    let acc=0,j=0;
-    while(j<lens.length&&acc+lens[j]<target){acc+=lens[j];j++}
-    if(j>=lens.length)j=lens.length-1;
-    const t=lens[j]>0?(target-acc)/lens[j]:0;
-    const x=points[j][0]+(points[j+1][0]-points[j][0])*t;
-    const y=points[j][1]+(points[j+1][1]-points[j][1])*t;
-    let nx=(x-cx)*invS*0.65,ny=-(y-cy)*invS*0.65;
-    if(nx>1)nx=1;else if(nx<-1)nx=-1;
-    if(ny>1)ny=1;else if(ny<-1)ny=-1;
-    xs[i]=nx;ys[i]=ny;
-  }
-  sendScopeBuf(xs,ys,nOut);
+if(!AUDIO.ctx||!AUDIO.on||!AUDIO.node||points.length<2)return;
+let total=0;const lens=[];
+for(let i=1;i<points.length;i++){
+const dx=points[i][0]-points[i-1][0],dy=points[i][1]-points[i-1][1];
+const l=Math.sqrt(dx*dx+dy*dy);lens.push(l);total+=l;
 }
-
-// =============== NEW: BISMILLAH BINARY SCOPE (mode 3) ===============
+if(total<1)return;
+let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+for(const p of points){
+if(p[0]<minx)minx=p[0];if(p[0]>maxx)maxx=p[0];
+if(p[1]<miny)miny=p[1];if(p[1]>maxy)maxy=p[1];
+}
+const cx=(minx+maxx)/2,cy=(miny+maxy)/2;
+const scale=Math.max(maxx-minx,maxy-miny)/2;
+const invS=scale>0?1/scale:0;
+const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
+for(let i=0;i<nOut;i++){
+const target=(i/(nOut-1))*total;
+let acc=0,j=0;
+while(j<lens.length&&acc+lens[j]<target){acc+=lens[j];j++}
+if(j>=lens.length)j=lens.length-1;
+const t=lens[j]>0?(target-acc)/lens[j]:0;
+const x=points[j][0]+(points[j+1][0]-points[j][0])*t;
+const y=points[j][1]+(points[j+1][1]-points[j][1])*t;
+let nx=(x-cx)*invS*0.65,ny=-(y-cy)*invS*0.65;
+if(nx>1)nx=1;else if(nx<-1)nx=-1;
+if(ny>1)ny=1;else if(ny<-1)ny=-1;
+xs[i]=nx;ys[i]=ny;
+}
+sendScopeBuf(xs,ys,nOut);
+}
+// =============== BISMILLAH BINARY SCOPE (mode 3) ===============
 let BIN_STR="110110001010100011011001100100001101100010110011110110011001001011011001100001011101100110010000001000001101100110110001110110011000010011011001100001001101100110010001110110011000111011011001100001111101100110010000001000001101100110110001110110011000010011011000101100011101100110010001110110011000111011011000101011011101100110010010110110011000010111011001100011101101100110000000110110011011000011011001100001101101100110010000001000001101100110110001110110011000010011011000101100011101100110010001110110011000111011011000101011011101100110010000110110011000101011011001100001011101100110010000001000000000101000001010";
 let BIN_AUDIO={xs:new Float32Array(2048),ys:new Float32Array(2048),n:0};
 function binBuildAudio(){
-  const bits=(BIN_STR||'').replace(/[^01]/g,'');
-  const N=Math.min(bits.length,4096);
-  if(N<4){BIN_AUDIO.n=0;return}
-  const nOut=2048;
-  const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
-  for(let i=0;i<nOut;i++){
-    const t=i/(nOut-1);
-    const idx=Math.floor(t*N);
-    const bit=bits.charCodeAt(idx%N)===49?1:-1;
-    const phase=t*2*Math.PI*4;
-    xs[i]=bit*0.5*Math.cos(phase);
-    ys[i]=bit*0.5*Math.sin(phase);
-  }
-  BIN_AUDIO.xs=xs;BIN_AUDIO.ys=ys;BIN_AUDIO.n=nOut;
+const bits=(BIN_STR||'').replace(/[^01]/g,'');
+const N=Math.min(bits.length,4096);
+if(N<4){BIN_AUDIO.n=0;return}
+const nOut=2048;
+const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
+for(let i=0;i<nOut;i++){
+const t=i/(nOut-1);
+const idx=Math.floor(t*N);
+const bit=bits.charCodeAt(idx%N)===49?1:-1;
+const phase=t*2*Math.PI*4;
+xs[i]=bit*0.5*Math.cos(phase);
+ys[i]=bit*0.5*Math.sin(phase);
+}
+BIN_AUDIO.xs=xs;BIN_AUDIO.ys=ys;BIN_AUDIO.n=nOut;
 }
 function binScopeView(){
-  const bits=(BIN_STR||'').replace(/[^01]/g,'');
-  const N=Math.min(bits.length,1024);
-  let s='';
-  if(N<4){
-    s+=T(40,200,'Enter at least 4 binary digits in the input panel →','#ffd166',18);
-    return s;
-  }
-  // Lissajous trace of the binary
-  const cx=450,cy=430,R=280;
-  let path='';
-  for(let i=0;i<N;i++){
-    const bit=bits.charCodeAt(i)===49?1:-1;
-    const t=i/N;
-    const phase=t*2*Math.PI*4;
-    const x=cx+R*0.85*bit*Math.cos(phase);
-    const y=cy-R*0.85*bit*Math.sin(phase);
-    path+=(i===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
-  }
-  s+=`<path d="${path}" fill="none" stroke="#c8ff6e" stroke-width="1.8" stroke-opacity="0.85"/>`;
-  // Animated head dot
-  const head=(i*3)%N;
-  const hbit=bits.charCodeAt(head)===49?1:-1;
-  const ht=head/N;
-  const hphase=ht*2*Math.PI*4;
-  const hx=cx+R*0.85*hbit*Math.cos(hphase);
-  const hy=cy-R*0.85*hbit*Math.sin(hphase);
-  s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="#ffd166"/>`;
-  s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="14" fill="#ffd166" opacity="0.25"/>`;
-  // Center marker
-  s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#c8ff6e" opacity="0.6"/>`;
-  // Title
-  s+=T(40,110,'Bismillah binary X/Y scope','#c8ff6e',22);
-  s+=T(40,140,'Each bit drives the stereo channels as a Lissajous figure.','#7f8db0',14);
-  s+=T(40,165,`Bits: ${N} · Click APPLY in the right panel to load a new pattern`,'#7f8db0',14);
-  s+=T(40,190,`Audio: ${AUDIO.on?'LIVE (turn up volume)':'muted — click AUDIO top-right'}`,AUDIO.on?'#7bd88f':'#ff7a59',14);
-  // Bit grid at bottom
-  const gridX=40,gridY=720,cellW=8,cellH=16,perRow=80;
-  const showBits=Math.min(N,240);
-  for(let k=0;k<showBits;k++){
-    const bit=bits.charCodeAt(k)===49;
-    const rx=gridX+(k%perRow)*cellW;
-    const ry=gridY+Math.floor(k/perRow)*cellH;
-    s+=`<rect x="${rx}" y="${ry}" width="${cellW-1}" height="${cellH-2}" fill="${bit?'#c8ff6e':'#1f7a3d'}" opacity="${bit?0.9:0.5}"/>`;
-  }
-  if(N>240)s+=T(40,712,`first 240 of ${N} bits shown`, '#7f8db0', 12);
-  // Right side info (foreignObject sits on top, so place text around it)
-  s+=T(900,90,'Bismillah XY scope','#c8ff6e',22);
-  s+=T(900,120,'Stereo audio is generated by walking the binary','#c9d4e8',15);
-  s+=T(900,143,'pattern as a Lissajous figure. X → left, Y → right.','#c9d4e8',15);
-  s+=T(900,580,'How to use','#ffd166',16);
-  s+=T(900,603,'1. Type 0s and 1s in the green panel above.','#c9d4e8',14);
-  s+=T(900,626,'2. Click APPLY to load the pattern.','#c9d4e8',14);
-  s+=T(900,649,'3. Click AUDIO top-right to start sound.','#c9d4e8',14);
-  s+=T(900,672,'4. Drag the canvas to rotate the Lissajous.','#c9d4e8',14);
-  s+=T(900,710,'The scope is a sonification — a way to hear the','#7f8db0',13);
-  s+=T(900,730,'geometry of a binary string through stereo audio.','#7f8db0',13);
-  s+=T(900,760,'Bismillah (بسم الله) — a 1-bit-per-letter encoding of','#7f8db0',13);
-  s+=T(900,780,'the opening invocation, used here as a test pattern.','#7f8db0',13);
-  // Send audio
-  if(AUDIO.on&&BIN_AUDIO.n>0)sendScopeBuf(BIN_AUDIO.xs,BIN_AUDIO.ys,BIN_AUDIO.n);
-  return s;
+const bits=(BIN_STR||'').replace(/[^01]/g,'');
+const N=Math.min(bits.length,1024);
+let s='';
+if(N<4){
+s+=T(40,200,'Enter at least 4 binary digits in the input panel →','#ffd166',18);
+return s;
 }
-
-// =============== NEW: PARTICLE-BASED CRYSTAL GRAPHENE (mode 4) ===============
+const cx=450,cy=430,R=280;
+let path='';
+for(let i=0;i<N;i++){
+const bit=bits.charCodeAt(i)===49?1:-1;
+const t=i/N;
+const phase=t*2*Math.PI*4;
+const x=cx+R*0.85*bit*Math.cos(phase);
+const y=cy-R*0.85*bit*Math.sin(phase);
+path+=(i===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
+}
+s+=`<path d="${path}" fill="none" stroke="#c8ff6e" stroke-width="1.8" stroke-opacity="0.85"/>`;
+const head=(i*3)%N;
+const hbit=bits.charCodeAt(head)===49?1:-1;
+const ht=head/N;
+const hphase=ht*2*Math.PI*4;
+const hx=cx+R*0.85*hbit*Math.cos(hphase);
+const hy=cy-R*0.85*hbit*Math.sin(hphase);
+s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="#ffd166"/>`;
+s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="14" fill="#ffd166" opacity="0.25"/>`;
+s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#c8ff6e" opacity="0.6"/>`;
+s+=T(40,110,'Bismillah binary X/Y scope','#c8ff6e',22);
+s+=T(40,140,'Each bit drives the stereo channels as a Lissajous figure.','#7f8db0',14);
+s+=T(40,165,`Bits: ${N} · Click APPLY in the right panel to load a new pattern`,'#7f8db0',14);
+s+=T(40,190,`Audio: ${AUDIO.on?'LIVE (turn up volume)':'muted — click AUDIO top-right'}`,AUDIO.on?'#7bd88f':'#ff7a59',14);
+const gridX=40,gridY=720,cellW=8,cellH=16,perRow=80;
+const showBits=Math.min(N,240);
+for(let k=0;k<showBits;k++){
+const bit=bits.charCodeAt(k)===49;
+const rx=gridX+(k%perRow)*cellW;
+const ry=gridY+Math.floor(k/perRow)*cellH;
+s+=`<rect x="${rx}" y="${ry}" width="${cellW-1}" height="${cellH-2}" fill="${bit?'#c8ff6e':'#1f7a3d'}" opacity="${bit?0.9:0.5}"/>`;
+}
+if(N>240)s+=T(40,712,`first 240 of ${N} bits shown`, '#7f8db0', 12);
+s+=T(900,90,'Bismillah XY scope','#c8ff6e',22);
+s+=T(900,120,'Stereo audio is generated by walking the binary','#c9d4e8',15);
+s+=T(900,143,'pattern as a Lissajous figure. X → left, Y → right.','#c9d4e8',15);
+s+=T(900,580,'How to use','#ffd166',16);
+s+=T(900,603,'1. Type 0s and 1s in the green panel above.','#c9d4e8',14);
+s+=T(900,626,'2. Click APPLY to load the pattern.','#c9d4e8',14);
+s+=T(900,649,'3. Click AUDIO top-right to start sound.','#c9d4e8',14);
+s+=T(900,672,'4. Click XY SCOPE · BISMILLAH to measure the output.','#c9d4e8',14);
+s+=T(900,710,'The scope is a sonification — a way to hear the','#7f8db0',13);
+s+=T(900,730,'geometry of a binary string through stereo audio.','#7f8db0',13);
+s+=T(900,760,'Bismillah (بسم الله) — a 1-bit-per-letter encoding of','#7f8db0',13);
+s+=T(900,780,'the opening invocation, used here as a test pattern.','#7f8db0',13);
+if(AUDIO.on&&BIN_AUDIO.n>0)sendScopeBuf(BIN_AUDIO.xs,BIN_AUDIO.ys,BIN_AUDIO.n);
+return s;
+}
+// =============== PARTICLE-BASED CRYSTAL GRAPHENE (mode 4) ===============
 const SQ3=Math.sqrt(3);
 function buildHoneycomb(nq,nr,size){
-  const vmap={},verts=[],hexes=[],bonds=[],bmap={};
-  function V(x,y){
-    const ix=Math.round(x/(size*SQ3*0.5)),iy=Math.round(y/(size*0.5));
-    const k=ix+','+iy;let v=vmap[k];
-    if(!v){v={bx:x,by:y,id:verts.length};vmap[k]=v;verts.push(v)}
-    return v;
-  }
-  for(let q=0;q<nq;q++)for(let r=0;r<nr;r++){
-    const cx=size*SQ3*(q+r*0.5),cy=size*1.5*r;
-    const vs=[];
-    for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;vs.push(V(cx+size*Math.cos(a),cy+size*Math.sin(a)))}
-    hexes.push({q,r,v:vs});
-    for(let k=0;k<6;k++){const A=vs[k],B=vs[(k+1)%6];
-      const kk=A.id<B.id?A.id+'_'+B.id:B.id+'_'+A.id;
-      if(!bmap[kk]){bmap[kk]={a:A,b:B,id:bonds.length};bonds.push(bmap[kk])}
-    }
-  }
-  let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
-  for(const v of verts){if(v.bx<minx)minx=v.bx;if(v.bx>maxx)maxx=v.bx;if(v.by<miny)miny=v.by;if(v.by>maxy)maxy=v.by}
-  const ox=(minx+maxx)/2,oy=(miny+maxy)/2;
-  for(const v of verts){v.bx-=ox;v.by-=oy}
-  return{verts,hexes,bonds,size,w:maxx-minx,h:maxy-miny};
+const vmap={},verts=[],hexes=[],bonds=[],bmap={};
+function V(x,y){
+const ix=Math.round(x/(size*SQ3*0.5)),iy=Math.round(y/(size*0.5));
+const k=ix+','+iy;let v=vmap[k];
+if(!v){v={bx:x,by:y,id:verts.length};vmap[k]=v;verts.push(v)}
+return v;
+}
+for(let q=0;q<nq;q++)for(let r=0;r<nr;r++){
+const cx=size*SQ3*(q+r*0.5),cy=size*1.5*r;
+const vs=[];
+for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;vs.push(V(cx+size*Math.cos(a),cy+size*Math.sin(a)))}
+hexes.push({q,r,v:vs});
+for(let k=0;k<6;k++){const A=vs[k],B=vs[(k+1)%6];
+const kk=A.id<B.id?A.id+'_'+B.id:B.id+'_'+A.id;
+if(!bmap[kk]){bmap[kk]={a:A,b:B,id:bonds.length};bonds.push(bmap[kk])}
+}
+}
+let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+for(const v of verts){if(v.bx<minx)minx=v.bx;if(v.bx>maxx)maxx=v.bx;if(v.by<miny)miny=v.by;if(v.by>maxy)maxy=v.by}
+const ox=(minx+maxx)/2,oy=(miny+maxy)/2;
+for(const v of verts){v.bx-=ox;v.by-=oy}
+return{verts,hexes,bonds,size,w:maxx-minx,h:maxy-miny};
 }
 let GPH=null;
 let GPH_DETAIL=2;
@@ -439,325 +418,412 @@ let GPH_DUAL=false;
 const GPH_DETAIL_NAMES=['Low','Med','High','Ultra'];
 const GPH_DETAIL_VPARTS=[4,10,22,45];
 const GPH_DETAIL_BPARTS=[6,16,32,65];
-function gphView(){
-  if(!GPH)GPH=buildHoneycomb(7,7,1.0);
-  const sh=GPH;
-  const sc=Math.min(300/sh.w,300/sh.h);
-  const nV=GPH_DETAIL_VPARTS[GPH_DETAIL];
-  const nB=GPH_DETAIL_BPARTS[GPH_DETAIL];
-  const t=i*0.02;
-  const parts=[];
-  // Bond particles (electron density streams)
-  for(const b of sh.bonds){
-    const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
-    for(let k=0;k<nB;k++){
-      const tk=(k+0.5)/nB;
-      const jx=-dy*0.06*Math.sin(tk*Math.PI*3+t);
-      const jy=dx*0.06*Math.sin(tk*Math.PI*3+t);
-      const x=b.a.bx+dx*tk+jx;
-      const y=b.a.by+dy*tk+jy;
-      const z=0.08*Math.sin(tk*Math.PI*2+t*1.3);
-      const pp=p3(x*sc,y*sc,z*sc*40);
-      parts.push({p:pp,r:1.5,c:'#7bd88f',o:0.4+0.4*Math.sin(tk*Math.PI+t)});
-    }
-  }
-  // Vertex particles (atom electron clouds)
-  for(const v of sh.verts){
-    for(let k=0;k<nV;k++){
-      const a=(k/nV)*2*Math.PI+t*0.5;
-      const r=0.09*Math.sqrt(k/nV);
-      const x=v.bx+r*Math.cos(a);
-      const y=v.by+r*Math.sin(a);
-      const z=0.08*Math.sin(a*2+t);
-      const pp=p3(x*sc,y*sc,z*sc*40);
-      parts.push({p:pp,r:2.2,c:'#ffd166',o:0.9});
-    }
-  }
-  // Dual layer (AB-stacked bilayer)
-  if(GPH_DUAL){
-    const dz=1.4;
-    for(const b of sh.bonds){
-      const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
-      for(let k=0;k<nB;k++){
-        const tk=(k+0.5)/nB;
-        const jx=-dy*0.06*Math.cos(tk*Math.PI*3+t);
-        const jy=dx*0.06*Math.cos(tk*Math.PI*3+t);
-        const x=b.a.bx+dx*tk+jx+0.5;
-        const y=b.a.by+dy*tk+jy;
-        const z=dz+0.08*Math.cos(tk*Math.PI*2+t*1.3);
-        const pp=p3(x*sc,y*sc,z*sc*40);
-        parts.push({p:pp,r:1.3,c:'#4fd1e8',o:0.3+0.4*Math.cos(tk*Math.PI+t)});
-      }
-    }
-    for(const v of sh.verts){
-      for(let k=0;k<nV;k++){
-        const a=(k/nV)*2*Math.PI-t*0.5;
-        const r=0.09*Math.sqrt(k/nV);
-        const x=v.bx+0.5+r*Math.cos(a);
-        const y=v.by+r*Math.sin(a);
-        const z=dz+0.08*Math.cos(a*2+t);
-        const pp=p3(x*sc,y*sc,z*sc*40);
-        parts.push({p:pp,r:1.9,c:'#7c9cff',o:0.75});
-      }
-    }
-  }
-  // Z-sort
-  parts.sort((a,b)=>a.p[2]-b.p[2]);
-  let s='';
-  for(const pt of parts){
-    s+=`<circle cx="${pt.p[0].toFixed(1)}" cy="${pt.p[1].toFixed(1)}" r="${pt.r}" fill="${pt.c}" opacity="${pt.o}"/>`;
-  }
-  // Titles
-  s+=T(40,110,'Crystal graphene · particle lattice','#c9d4e8',22);
-  s+=T(40,140,'Vertices are clouds of particles (atoms);','#7f8db0',14);
-  s+=T(40,163,'bonds are streams of particles (electron density).','#7f8db0',14);
-  s+=T(40,195,`Detail: ${GPH_DETAIL_NAMES[GPH_DETAIL]} · ${GPH_DUAL?'Bilayer (AB)':'Monolayer'}`,'#ffd166',16);
-  s+=T(40,220,`Particles: ${parts.length} · Drag to rotate · Spin to animate`, '#7f8db0',13);
-  // Right side info
-  s+=T(900,110,'Graphene particle view','#c9d4e8',22);
-  s+=T(900,140,'Honeycomb carbon lattice generated entirely','#c9d4e8',15);
-  s+=T(900,163,'from particle clouds. No lines — only dots.','#c9d4e8',15);
-  s+=T(900,200,'Particle detail','#ffd166',16);
-  GPH_DETAIL_NAMES.forEach((nm,k)=>{
-    s+=btn(900+k*120,220,110,nm,'detail'+k,GPH_DETAIL===k);
-  });
-  s+=btn(900,270,230,GPH_DUAL?'Switch to monolayer':'Switch to bilayer (AB)','dual');
-  s+=btn(1140,270,200,spin?'Stop spin':'Auto spin','spin',spin);
-  s+=T(900,330,'Why particles?','#ffd166',16);
-  s+=T(900,355,'Carbon atoms are not points — they are nuclei','#c9d4e8',14);
-  s+=T(900,378,'surrounded by electron clouds. Representing','#c9d4e8',14);
-  s+=T(900,401,'vertices and bonds as particles is a truer','#c9d4e8',14);
-  s+=T(900,424,'picture than thin lines.','#c9d4e8',14);
-  s+=T(900,460,'Graphene facts','#ffd166',16);
-  s+=T(900,485,'• Monolayer: single sheet of carbon, sp² bonds.','#c9d4e8',14);
-  s+=T(900,508,'• Bilayer (AB): two sheets shifted; tunable gap.','#c9d4e8',14);
-  s+=T(900,531,'• Encapsulated in hBN: ultra-clean, FQH visible.','#c9d4e8',14);
-  s+=T(900,554,'• Landau levels are four-fold degenerate (valley, spin).','#c9d4e8',14);
-  s+=T(900,590,'Graphene is a candidate platform for non-Abelian','#7f8db0',14);
-  s+=T(900,613,'FQH states, possibly Fibonacci-type anyons.','#7f8db0',14);
-  s+=T(900,636,'No Fibonacci anyon has been confirmed anywhere.','#ff7a59',14);
-  s+=T(900,672,'Audio: when ON, the scope walks every bond path','#7f8db0',13);
-  s+=T(900,692,'as a stereo waveform — you can hear the lattice.','#7f8db0',13);
-  // Audio: walk all bonds
-  if(AUDIO.on){
-    const pts=[];
-    for(const b of sh.bonds){
-      const p1=p3(b.a.bx*sc,b.a.by*sc,0);
-      const p2=p3(b.b.bx*sc,b.b.by*sc,0);
-      for(let k=0;k<8;k++){
-        const t=k/7;
-        pts.push([p1[0]+(p2[0]-p1[0])*t,p1[1]+(p2[1]-p1[1])*t]);
-      }
-    }
-    audioFromPoints(pts,2048);
-  }
-  return s;
+// ---- DATA LATTICE: bits written into the carbon bonds, decoded back from the audio ----
+let GPH_ENC=false, ENC=null, encDirty=true;
+const GPH_SIZES=[12,20,32,48,64]; let GPH_SI=1;
+const ENC_SPB=6, ENC_MAXN=131072;
+function encBuild(){
+const S=GPH_SIZES[GPH_SI];
+const sh=buildHoneycomb(S,S,1.0);
+const sc=Math.min(300/sh.w,300/sh.h);
+const nb=sh.bonds.length;
+const raw=(BIN_STR||'').replace(/[^01]/g,'');
+const bits=new Uint8Array(nb);
+for(let i=0;i<nb;i++)bits[i]=i<raw.length?(raw.charCodeAt(i)===49?1:0):0;
+// traversal polyline: one bond after another, each interior point pushed sideways by the bit
+const pts=[],pBond=[],pT=[];
+const dOn=[],dOff=[];
+for(let b=0;b<nb;b++){
+const bd=sh.bonds[b],A=bd.a,B=bd.b;
+const ax=450+A.bx*sc,ay=430+A.by*sc,bx=450+B.bx*sc,by=430+B.by*sc;
+(dOn[bits[b]]||dOn.push('')&&dOn[dOn.length-1]);
+(b?dOn:bits[b]?dOn:dOff);
+if(bits[b])dOn.push(`M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`);
+else dOff.push(`M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`);
+const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+const px=-dy/len,py=dx/len;
+const amp=(bits[b]?1:-1)*0.35*len;
+pts.push([ax,ay]);pBond.push(b);pT.push(0);
+for(let k=1;k<ENC_SPB;k++){
+const t=k/ENC_SPB, bump=amp*Math.sin(Math.PI*t);
+pts.push([ax+dx*t+px*bump, ay+dy*t+py*bump]);pBond.push(b);pT.push(t);
 }
-
-// =============== NEW: HALL-SHOR CONNECTION (mode 5) ===============
+}
+let dV='';
+for(const v of sh.verts)dV+=`M${(450+v.bx*sc).toFixed(1)} ${(430+v.by*sc).toFixed(1)}l0 0`;
+const nOut=Math.min(ENC_MAXN,Math.max(2048,nb*ENC_SPB));
+// arc length
+const lens=new Float64Array(pts.length-1);let total=0;
+for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1];const l=Math.sqrt(dx*dx+dy*dy);lens[i-1]=l;total+=l}
+let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+for(const p of pts){if(p[0]<minx)minx=p[0];if(p[0]>maxx)maxx=p[0];if(p[1]<miny)miny=p[1];if(p[1]>maxy)maxy=p[1]}
+const cx=(minx+maxx)/2,cy=(miny+maxy)/2,scale=Math.max(maxx-minx,maxy-miny)/2,invS=scale>0?1/scale:0;
+const xs=new Float32Array(nOut),ys=new Float32Array(nOut);
+const chx=new Float32Array(nOut),chy=new Float32Array(nOut);
+const ppx=new Float32Array(nOut),ppy=new Float32Array(nOut);
+const bondOf=new Int32Array(nOut);
+let acc=0,j=0;
+for(let i=0;i<nOut;i++){
+const target=(i/(nOut-1))*total;
+while(j<lens.length-1&&acc+lens[j]<target){acc+=lens[j];j++}
+const t=lens[j]>0?(target-acc)/lens[j]:0;
+const x=pts[j][0]+(pts[j+1][0]-pts[j][0])*t;
+const y=pts[j][1]+(pts[j+1][1]-pts[j][1])*t;
+let nx=(x-cx)*invS*0.65,ny=-(y-cy)*invS*0.65;
+if(nx>1)nx=1;else if(nx<-1)nx=-1;
+if(ny>1)ny=1;else if(ny<-1)ny=-1;
+xs[i]=nx;ys[i]=ny;
+const b=pBond[j],tb=pT[j]+t*(pT[j+1]-pT[j]);
+const bd=sh.bonds[b],A=bd.a,B=bd.b;
+const ax2=450+A.bx*sc,ay2=430+A.by*sc,bx2=450+B.bx*sc,by2=430+B.by*sc;
+chx[i]=(ax2+(bx2-ax2)*tb-cx)*invS*0.65;
+chy[i]=-((ay2+(by2-ay2)*tb-cy)*invS*0.65);
+const ddx=bx2-ax2,ddy=by2-ay2,ll=Math.hypot(ddx,ddy)||1;
+ppx[i]=(-ddy/ll)*invS*0.65;
+ppy[i]=-((ddx/ll)*invS*0.65);
+bondOf[i]=b;
+}
+ENC={n:nOut,xs:ys&&xs,ys:ys,bits,bondOf,chx,chy,ppx,ppy,bonds:nb,size:S,
+svg:`<path d="${dOff.join('')}" fill="none" stroke="#7c9cff" stroke-width="1.1" stroke-opacity="0.5"/>`+
+`<path d="${dOn.join('')}" fill="none" stroke="#ffd166" stroke-width="1.5" stroke-opacity="0.9"/>`+
+`<path d="${dV}" fill="none" stroke="#7bd88f" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.85"/>`,
+nData:Math.min(raw.length,nb),nRaw:raw.length};
+encDirty=true;
+}
+function encSend(){if(ENC&&AUDIO.ctx&&AUDIO.on)sendScopeBuf(ENC.xs,ENC.ys,ENC.n)}
+function gphView(){
+if(!GPH)GPH=buildHoneycomb(7,7,1.0);
+const sh=GPH;
+const sc=Math.min(300/sh.w,300/sh.h);
+const nV=GPH_DETAIL_VPARTS[GPH_DETAIL];
+const nB=GPH_DETAIL_BPARTS[GPH_DETAIL];
+const t=i*0.02;
+const parts=[];
+for(const b of sh.bonds){
+const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
+for(let k=0;k<nB;k++){
+const tk=(k+0.5)/nB;
+const jx=-dy*0.06*Math.sin(tk*Math.PI*3+t);
+const jy=dx*0.06*Math.sin(tk*Math.PI*3+t);
+const x=b.a.bx+dx*tk+jx;
+const y=b.a.by+dy*tk+jy;
+const z=0.08*Math.sin(tk*Math.PI*2+t*1.3);
+const pp=p3(x*sc,y*sc,z*sc*40);
+parts.push({p:pp,r:1.5,c:'#7bd88f',o:0.4+0.4*Math.sin(tk*Math.PI+t)});
+}
+}
+for(const v of sh.verts){
+for(let k=0;k<nV;k++){
+const a=(k/nV)*2*Math.PI+t*0.5;
+const r=0.09*Math.sqrt(k/nV);
+const x=v.bx+r*Math.cos(a);
+const y=v.by+r*Math.sin(a);
+const z=0.08*Math.sin(a*2+t);
+const pp=p3(x*sc,y*sc,z*sc*40);
+parts.push({p:pp,r:2.2,c:'#ffd166',o:0.9});
+}
+}
+if(GPH_DUAL){
+const dz=1.4;
+for(const b of sh.bonds){
+const dx=b.b.bx-b.a.bx,dy=b.b.by-b.a.by;
+for(let k=0;k<nB;k++){
+const tk=(k+0.5)/nB;
+const jx=-dy*0.06*Math.cos(tk*Math.PI*3+t);
+const jy=dx*0.06*Math.cos(tk*Math.PI*3+t);
+const x=b.a.bx+dx*tk+jx+0.5;
+const y=b.a.by+dy*tk+jy;
+const z=dz+0.08*Math.cos(tk*Math.PI*2+t*1.3);
+const pp=p3(x*sc,y*sc,z*sc*40);
+parts.push({p:pp,r:1.3,c:'#4fd1e8',o:0.3+0.4*Math.cos(tk*Math.PI+t)});
+}
+}
+for(const v of sh.verts){
+for(let k=0;k<nV;k++){
+const a=(k/nV)*2*Math.PI-t*0.5;
+const r=0.09*Math.sqrt(k/nV);
+const x=v.bx+0.5+r*Math.cos(a);
+const y=v.by+r*Math.sin(a);
+const z=dz+0.08*Math.cos(a*2+t);
+const pp=p3(x*sc,y*sc,z*sc*40);
+parts.push({p:pp,r:1.9,c:'#7c9cff',o:0.75});
+}
+}
+}
+parts.sort((a,b)=>a.p[2]-b.p[2]);
+let s='';
+for(const pt of parts){
+s+=`<circle cx="${pt.p[0].toFixed(1)}" cy="${pt.p[1].toFixed(1)}" r="${pt.r}" fill="${pt.c}" opacity="${pt.o}"/>`;
+}
+s+=T(40,110,'Crystal graphene · particle lattice','#c9d4e8',22);
+s+=T(40,140,'Vertices are clouds of particles (atoms);','#7f8db0',14);
+s+=T(40,163,'bonds are streams of particles (electron density).','#7f8db0',14);
+s+=T(40,195,`Detail: ${GPH_DETAIL_NAMES[GPH_DETAIL]} · ${GPH_DUAL?'Bilayer (AB)':'Monolayer'}`,'#ffd166',16);
+s+=T(40,220,`Particles: ${parts.length} · Drag to rotate · Spin to animate`, '#7f8db0',13);
+s+=T(900,110,'Graphene particle view','#c9d4e8',22);
+s+=T(900,140,'Honeycomb carbon lattice generated entirely','#c9d4e8',15);
+s+=T(900,163,'from particle clouds. No lines — only dots.','#c9d4e8',15);
+s+=T(900,200,'Particle detail','#ffd166',16);
+GPH_DETAIL_NAMES.forEach((nm,k)=>{
+s+=btn(900+k*120,220,110,nm,'detail'+k,GPH_DETAIL===k);
+});
+s+=btn(900,270,230,GPH_DUAL?'Switch to monolayer':'Switch to bilayer (AB)','dual');
+s+=btn(1140,270,200,spin?'Stop spin':'Auto spin','spin',spin);
+s+=T(900,330,'Why particles?','#ffd166',16);
+s+=T(900,355,'Carbon atoms are not points — they are nuclei','#c9d4e8',14);
+s+=T(900,378,'surrounded by electron clouds. Representing','#c9d4e8',14);
+s+=T(900,401,'vertices and bonds as particles is a truer','#c9d4e8',14);
+s+=T(900,424,'picture than thin lines.','#c9d4e8',14);
+s+=T(900,460,'Graphene facts','#ffd166',16);
+s+=T(900,485,'• Monolayer: single sheet of carbon, sp² bonds.','#c9d4e8',14);
+s+=T(900,508,'• Bilayer (AB): two sheets shifted; tunable gap.','#c9d4e8',14);
+s+=T(900,531,'• Encapsulated in hBN: ultra-clean, FQH visible.','#c9d4e8',14);
+s+=T(900,554,'• Landau levels are four-fold degenerate (valley, spin).','#c9d4e8',14);
+s+=T(900,590,'Graphene is a candidate platform for non-Abelian','#7f8db0',14);
+s+=T(900,613,'FQH states, possibly Fibonacci-type anyons.','#7f8db0',14);
+s+=T(900,636,'No Fibonacci anyon has been confirmed anywhere.','#ff7a59',14);
+s+=T(900,672,'Audio: when ON, the scope walks every bond path','#7f8db0',13);
+s+=T(900,692,'as a stereo waveform — you can hear the lattice.','#7f8db0',13);
+if(AUDIO.on){
+const pts=[];
+for(const b of sh.bonds){
+const p1=p3(b.a.bx*sc,b.a.by*sc,0);
+const p2=p3(b.b.bx*sc,b.b.by*sc,0);
+for(let k=0;k<8;k++){
+const t=k/7;
+pts.push([p1[0]+(p2[0]-p1[0])*t,p1[1]+(p2[1]-p1[1])*t]);
+}
+}
+audioFromPoints(pts,2048);
+}
+return s;
+}
+// ---- encode-mode view (cached static lattice; cheap redraw) ----
+function gphEncView(){
+if(!ENC||encDirty)encBuild();
+if(encDirty){encSend();encDirty=false}
+let s=ENC.svg;
+s+=T(40,110,'Crystal graphene · data lattice','#c8ff6e',22);
+s+=T(40,140,'Each bond carries one bit: gold = 1, blue = 0.','#7f8db0',14);
+s+=T(40,163,'The audio walks the bonds in order; the scope decodes them back.','#7f8db0',14);
+s+=T(40,195,`Lattice ${ENC.size}×${ENC.size} · ${ENC.bonds} bonds · ${ENC.n} audio samples`,'#ffd166',16);
+s+=T(40,220,ENC.nRaw>ENC.bonds?`Input has ${ENC.nRaw} bits — only the first ${ENC.bonds} fit. Raise the size.`
+:`Input has ${ENC.nRaw} bits — ${ENC.nData} written, rest padded 0.`,'#c9d4e8',13);
+s+=T(900,110,'Graphene data lattice','#c8ff6e',20);
+s+=T(900,140,'Binary → bond strain → stereo audio → decoded bits','#c9d4e8',14);
+s+=T(900,163,'Edit the pattern in the green box, then APPLY.','#c9d4e8',14);
+s+=T(900,585,'Lattice size (bonds ≈ 3·S²)','#ffd166',15);
+GPH_SIZES.forEach((sz,k)=>{
+s+=btn(900+k*98,600,94,'S='+sz,'gsize'+k,GPH_SI===k);
+});
+s+=T(900,655,'Open XY SCOPE · GRAPHENE to read the decoder line.','#c9d4e8',13);
+s+=T(900,678,'A 10,000-bit stream needs S=64 (≈12,400 bonds).','#7f8db0',13);
+s+=T(900,708,'Encoding is a strain bump on each bond: bit 1 bends','#7f8db0',13);
+s+=T(900,728,'the bond path one way, bit 0 the other way. The scope','#7f8db0',13);
+s+=T(900,748,'measures the sign of that deviation per bond.','#7f8db0',13);
+s+=T(900,780,'No Fibonacci anyon confirmed; this is a data','#ff7a59',13);
+s+=T(900,800,'transduction demonstration, not a sensor read.','#ff7a59',13);
+return s;
+}
+// =============== HALL-SHOR CONNECTION (mode 5) ===============
 const HALL_NU_TABLE=[
-  {nu:'1',     label:'Integer QH',      kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
-  {nu:'1/3',   label:'Laughlin',        kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
-  {nu:'2/5',   label:'Jain hierarchy',  kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
-  {nu:'5/2',   label:'Pfaffian',        kind:'Ising non-Abelian',  status:'Candidate',              color:'#ffd166'},
-  {nu:'7/3',   label:'Particle-hole',   kind:'Unknown',            status:'Under study',           color:'#7f8db0'},
-  {nu:'12/5',  label:'Read-Rezayi Z₃',   kind:'Fibonacci cand.',   status:'Sought (NOT confirmed)', color:'#ff7a59'},
-  {nu:'1/2 BL',label:'Bilayer Pfaffian', kind:'Ising non-Abelian',  status:'Candidate (graphene)',  color:'#ffd166'},
+{nu:'1',     label:'Integer QH',      kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+{nu:'1/3',   label:'Laughlin',        kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+{nu:'2/5',   label:'Jain hierarchy',  kind:'Abelian',            status:'Confirmed',             color:'#7bd88f'},
+{nu:'5/2',   label:'Pfaffian',        kind:'Ising non-Abelian',  status:'Candidate',             color:'#ffd166'},
+{nu:'7/3',   label:'Particle-hole',   kind:'Unknown',            status:'Under study',           color:'#7f8db0'},
+{nu:'12/5',  label:'Read-Rezayi Z₃',  kind:'Fibonacci cand.',    status:'Sought (NOT confirmed)',color:'#ff7a59'},
+{nu:'1/2 BL',label:'Bilayer Pfaffian',kind:'Ising non-Abelian',  status:'Candidate (graphene)',  color:'#ffd166'},
 ];
 let HALL_IDX=5;
 let HALL_B=1;
 let HALL_GPH=null;
 function hallView(){
-  const nu=HALL_NU_TABLE[HALL_IDX];
-  const t=i*0.02;
-  let s='';
-  if(!HALL_GPH)HALL_GPH=buildHoneycomb(4,4,1.0);
-  const sh=HALL_GPH;
-  const sc=Math.min(220/sh.w,220/sh.h);
-  const savedPitch=pitch;
-  pitch=0.95;
-  // Draw graphene sheet bonds
-  let path='';
-  for(const b of sh.bonds){
-    const p1=p3(b.a.bx*sc,b.a.by*sc,0);
-    const p2=p3(b.b.bx*sc,b.b.by*sc,0);
-    path+=`M${p1[0].toFixed(1)},${p1[1].toFixed(1)}L${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  s+=`<path d="${path}" fill="none" stroke="#7f8db0" stroke-width="1.5" stroke-opacity="0.7"/>`;
-  // B field arrows
-  const bStr=[4,8,16][HALL_B];
-  for(let k=0;k<5;k++){
-    const fx=(k-2)*70;
-    const p1=p3(fx,-150,0);
-    const p2=p3(fx,150,0);
-    s+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#7c9cff" stroke-width="2" stroke-opacity="0.5"/>`;
-    s+=`<polygon points="${p2[0].toFixed(1)},${p2[1].toFixed(1)} ${(p2[0]-6).toFixed(1)},${(p2[1]+12).toFixed(1)} ${(p2[0]+6).toFixed(1)},${(p2[1]+12).toFixed(1)}" fill="#7c9cff" opacity="0.6"/>`;
-    s+=T(p2[0]+10,p2[1]-3,'B','#7c9cff',14);
-  }
-  // Cyclotron orbits
-  const orbitR=Math.max(15,90/bStr);
-  for(let k=0;k<3;k++)for(let m=0;m<3;m++){
-    const cx=(k-1)*70,cy=(m-1)*70;
-    const ang=t+k*0.5+m*0.7;
-    // orbit circle
-    let opath='';
-    for(let a=0;a<=16;a++){
-      const aa=a/16*2*Math.PI;
-      const px=cx+orbitR*Math.cos(aa),py=cy+orbitR*Math.sin(aa);
-      const pp=p3(px,py,0);
-      opath+=(a===0?'M':'L')+pp[0].toFixed(1)+','+pp[1].toFixed(1);
-    }
-    s+=`<path d="${opath}" fill="none" stroke="#ffd166" stroke-width="1" stroke-opacity="0.45"/>`;
-    // moving electron
-    const ox=cx+orbitR*Math.cos(ang),oy=cy+orbitR*Math.sin(ang);
-    const op=p3(ox,oy,0);
-    s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="4" fill="#ffd166" opacity="0.95"/>`;
-    s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="10" fill="#ffd166" opacity="0.25"/>`;
-  }
-  // Edge state arrows (around the boundary)
-  const edgeR=200;
-  for(let k=0;k<6;k++){
-    const a=t*0.5+k*Math.PI/3;
-    const ex=edgeR*Math.cos(a),ey=edgeR*Math.sin(a);
-    const ep=p3(ex,ey,0);
-    s+=`<circle cx="${ep[0].toFixed(1)}" cy="${ep[1].toFixed(1)}" r="3" fill="#4fd1e8" opacity="0.8"/>`;
-  }
-  pitch=savedPitch;
-  // Title
-  s+=T(40,110,'Hall effect · graphene → Shor','#c9d4e8',22);
-  s+=T(40,140,`B field: ${['low','med','high'][HALL_B]} · ν = ${nu.nu} (${nu.label})`,'#ffd166',16);
-  s+=T(40,165,`Anyon type: ${nu.kind}`,nu.color,14);
-  s+=T(40,188,`Status: ${nu.status}`,nu.color,14);
-  s+=T(40,220,'Cyan arrows = B field; yellow = cyclotron orbits;','#7f8db0',13);
-  s+=T(40,243,'blue dots = edge-state currents around the boundary.', '#7f8db0',13);
-  // Right panel
-  s+=T(900,110,'Landau levels of graphene','#c9d4e8',22);
-  // Landau level diagram
-  const llx=920,lly=150,llw=360;
-  s+=`<line x1="${llx-10}" y1="${lly-10}" x2="${llx-10}" y2="${lly+225}" stroke="#40527d" stroke-width="1"/>`;
-  for(let k=0;k<8;k++){
-    const y=lly+k*28;
-    const filled=k<=(HALL_IDX+1);
-    s+=`<line x1="${llx}" y1="${y}" x2="${llx+llw}" y2="${y}" stroke="${filled?nu.color:'#40527d'}" stroke-width="${filled?2:1}" opacity="${filled?0.85:0.5}"/>`;
-    s+=T(llx-15,y+5,'n='+k,'#7f8db0',12,'end');
-  }
-  s+=T(llx-25,lly+115,'E','#7f8db0',15,'end');
-  s+=T(llx+llw+10,lly+115,'→ filling','#7f8db0',14);
-  s+=T(llx,lly+250,'Each level holds 4 electrons (spin + valley).','#7f8db0',13);
-  // FQH table
-  s+=T(900,440,'FQH states and anyon types','#c9d4e8',18);
-  ['ν','State','Anyon type','Status'].forEach((h,k)=>{
-    s+=T([910,990,1180,1370][k],468,h,'#7f8db0',13);
-  });
-  HALL_NU_TABLE.forEach((r,k)=>{
-    const y=490+k*26;
-    const sel=k===HALL_IDX;
-    s+=btn(900,y-18,470,'','hallnu'+k,sel);
-    s+=T(910,y,r.nu,sel?'#ffd166':'#c9d4e8',13);
-    s+=T(990,y,r.label,sel?'#ffd166':'#c9d4e8',13);
-    s+=T(1180,y,r.kind,r.color,13);
-    s+=T(1370,y,r.status,sel?'#ffd166':'#c9d4e8',13);
-  });
-  // Educational text at bottom
-  s+=T(900,700,'Connection to Shor','#ffd166',16);
-  s+=T(900,723,'If Fibonacci anyons are confirmed in graphene,','#c9d4e8',14);
-  s+=T(900,746,'they could form topological qubits — naturally','#c9d4e8',14);
-  s+=T(900,769,'fault-tolerant — for running Shor algorithm.','#c9d4e8',14);
-  s+=T(900,795,'Today: no Fibonacci anyon confirmed in any material.','#ff7a59',14);
-  s+=T(900,818,'Graphene is one candidate platform among several.','#ff7a59',14);
-  // Audio: cyclotron orbit + edge state
-  if(AUDIO.on){
-    const pts=[];
-    for(let k=0;k<200;k++){
-      const a=k/200*2*Math.PI*4+t;
-      const r=100+30*Math.sin(a*3);
-      pts.push([450+r*Math.cos(a),430+r*Math.sin(a)]);
-    }
-    audioFromPoints(pts,2048);
-  }
-  return s;
+const nu=HALL_NU_TABLE[HALL_IDX];
+const t=i*0.02;
+let s='';
+if(!HALL_GPH)HALL_GPH=buildHoneycomb(4,4,1.0);
+const sh=HALL_GPH;
+const sc=Math.min(220/sh.w,220/sh.h);
+const savedPitch=pitch;
+pitch=0.95;
+let path='';
+for(const b of sh.bonds){
+const p1=p3(b.a.bx*sc,b.a.by*sc,0);
+const p2=p3(b.b.bx*sc,b.b.by*sc,0);
+path+=`M${p1[0].toFixed(1)},${p1[1].toFixed(1)}L${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
 }
-
-// =============== MODIFIED DRAW (handles 6 modes + audio button) ===============
+s+=`<path d="${path}" fill="none" stroke="#7f8db0" stroke-width="1.5" stroke-opacity="0.7"/>`;
+const bStr=[4,8,16][HALL_B];
+for(let k=0;k<5;k++){
+const fx=(k-2)*70;
+const p1=p3(fx,-150,0);
+const p2=p3(fx,150,0);
+s+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#7c9cff" stroke-width="2" stroke-opacity="0.5"/>`;
+s+=`<polygon points="${p2[0].toFixed(1)},${p2[1].toFixed(1)} ${(p2[0]-6).toFixed(1)},${(p2[1]+12).toFixed(1)} ${(p2[0]+6).toFixed(1)},${(p2[1]+12).toFixed(1)}" fill="#7c9cff" opacity="0.6"/>`;
+s+=T(p2[0]+10,p2[1]-3,'B','#7c9cff',14);
+}
+const orbitR=Math.max(15,90/bStr);
+for(let k=0;k<3;k++)for(let m=0;m<3;m++){
+const cx=(k-1)*70,cy=(m-1)*70;
+const ang=t+k*0.5+m*0.7;
+let opath='';
+for(let a=0;a<=16;a++){
+const aa=a/16*2*Math.PI;
+const px=cx+orbitR*Math.cos(aa),py=cy+orbitR*Math.sin(aa);
+const pp=p3(px,py,0);
+opath+=(a===0?'M':'L')+pp[0].toFixed(1)+','+pp[1].toFixed(1);
+}
+s+=`<path d="${opath}" fill="none" stroke="#ffd166" stroke-width="1" stroke-opacity="0.45"/>`;
+const ox=cx+orbitR*Math.cos(ang),oy=cy+orbitR*Math.sin(ang);
+const op=p3(ox,oy,0);
+s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="4" fill="#ffd166" opacity="0.95"/>`;
+s+=`<circle cx="${op[0].toFixed(1)}" cy="${op[1].toFixed(1)}" r="10" fill="#ffd166" opacity="0.25"/>`;
+}
+const edgeR=200;
+for(let k=0;k<6;k++){
+const a=t*0.5+k*Math.PI/3;
+const ex=edgeR*Math.cos(a),ey=edgeR*Math.sin(a);
+const ep=p3(ex,ey,0);
+s+=`<circle cx="${ep[0].toFixed(1)}" cy="${ep[1].toFixed(1)}" r="3" fill="#4fd1e8" opacity="0.8"/>`;
+}
+pitch=savedPitch;
+s+=T(40,110,'Hall effect · graphene → Shor','#c9d4e8',22);
+s+=T(40,140,`B field: ${['low','med','high'][HALL_B]} · ν = ${nu.nu} (${nu.label})`,'#ffd166',16);
+s+=T(40,165,`Anyon type: ${nu.kind}`,nu.color,14);
+s+=T(40,188,`Status: ${nu.status}`,nu.color,14);
+s+=T(40,220,'Cyan arrows = B field; yellow = cyclotron orbits;','#7f8db0',13);
+s+=T(40,243,'blue dots = edge-state currents around the boundary.', '#7f8db0',13);
+s+=T(900,110,'Landau levels of graphene','#c9d4e8',22);
+const llx=920,lly=150,llw=360;
+s+=`<line x1="${llx-10}" y1="${lly-10}" x2="${llx-10}" y2="${lly+225}" stroke="#40527d" stroke-width="1"/>`;
+for(let k=0;k<8;k++){
+const y=lly+k*28;
+const filled=k<=(HALL_IDX+1);
+s+=`<line x1="${llx}" y1="${y}" x2="${llx+llw}" y2="${y}" stroke="${filled?nu.color:'#40527d'}" stroke-width="${filled?2:1}" opacity="${filled?0.85:0.5}"/>`;
+s+=T(llx-15,y+5,'n='+k,'#7f8db0',12,'end');
+}
+s+=T(llx-25,lly+115,'E','#7f8db0',15,'end');
+s+=T(llx+llw+10,lly+115,'→ filling','#7f8db0',14);
+s+=T(llx,lly+250,'Each level holds 4 electrons (spin + valley).','#7f8db0',13);
+s+=T(900,440,'FQH states and anyon types','#c9d4e8',18);
+['ν','State','Anyon type','Status'].forEach((h,k)=>{
+s+=T([910,990,1180,1370][k],468,h,'#7f8db0',13);
+});
+HALL_NU_TABLE.forEach((r,k)=>{
+const y=490+k*26;
+const sel=k===HALL_IDX;
+s+=btn(900,y-18,470,'','hallnu'+k,sel);
+s+=T(910,y,r.nu,sel?'#ffd166':'#c9d4e8',13);
+s+=T(990,y,r.label,sel?'#ffd166':'#c9d4e8',13);
+s+=T(1180,y,r.kind,r.color,13);
+s+=T(1370,y,r.status,sel?'#ffd166':'#c9d4e8',13);
+});
+s+=T(900,700,'Connection to Shor','#ffd166',16);
+s+=T(900,723,'If Fibonacci anyons are confirmed in graphene,','#c9d4e8',14);
+s+=T(900,746,'they could form topological qubits — naturally','#c9d4e8',14);
+s+=T(900,769,'fault-tolerant — for running Shor algorithm.','#c9d4e8',14);
+s+=T(900,795,'Today: no Fibonacci anyon confirmed in any material.','#ff7a59',14);
+s+=T(900,818,'Graphene is one candidate platform among several.','#ff7a59',14);
+if(AUDIO.on){
+const pts=[];
+for(let k=0;k<200;k++){
+const a=k/200*2*Math.PI*4+t;
+const r=100+30*Math.sin(a*3);
+pts.push([450+r*Math.cos(a),430+r*Math.sin(a)]);
+}
+audioFromPoints(pts,2048);
+}
+return s;
+}
+// =============== DRAW ===============
 function drawCore(){
-  let head=T(40,40,'Aton Ra anyon instrument — graphene + Hall + Bismillah XY scope','#e8eefc',20);
-  const MODES=['Anyons','Shor curve','Polygons','Bismillah','Graphene','Hall-Shor'];
-  MODES.forEach((l,k)=>head+=btn(820+k*128,12,120,l,'m'+k,mode===k));
-  head+=btn(1450,50,140,AUDIO.on?'AUDIO ON':'AUDIO OFF','audio',AUDIO.on);
-  // Toggle binary input visibility
-  const fo=document.getElementById('binFO');
-  if(fo)fo.style.display=(mode===3)?'block':'none';
-  // New modes
-  if(mode===3){G.innerHTML=head+binScopeView()+btn(40,820,150,'Detail: —','none')+btn(200,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);return}
-  if(mode===4){let s=head+gphView();
-    s+=btn(40,820,150,'Detail: '+GPH_DETAIL_NAMES[GPH_DETAIL],'detail');
-    s+=btn(200,820,170,GPH_DUAL?'Monolayer':'Bilayer (AB)','dual');
-    s+=btn(380,820,150,spin?'Stop spin':'Auto spin','spin',spin);
-    s+=btn(540,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
-    G.innerHTML=s;return}
-  if(mode===5){let s=head+hallView();
-    s+=btn(40,820,150,'Cycle ν','hallnu');
-    s+=btn(200,820,150,'B: '+['low','med','high'][HALL_B],'hallb');
-    s+=btn(380,820,150,spin?'Stop spin':'Auto spin','spin',spin);
-    s+=btn(540,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
-    G.innerHTML=s;return}
-  // Existing modes 1 and 2
-  if(mode===1||mode===2){G.innerHTML=head+(mode===1?shorView():polyView())+btn(1450,820,110,'Spin','spin',spin);return}
-  // Mode 0: anyon braids (default)
-  let s=head+cloud()+T(40,72,'τ × τ = 1 + τ. Drag to turn the braid.','#7f8db0')+braidView()+side();
-  for(let k=1;k<n;k++){const x=40+(k-1)*108;s+=btn(x,775,50,'σ'+k,'g'+k)+btn(x+52,775,50,'σ'+k+'⁻¹','g-'+k)}
-  [['Anyons −','less'],['Anyons +','more'],['Charge '+(q?'τ':'1'),'q'],['Undo','undo'],['Clear','clear'],['Random','rand'],['Spin','spin'],['Copy word','copy']].forEach(([l,a],k)=>s+=btn(40+k*112,820,106,l,a,a==='spin'&&spin));
-  ['H','X','S','T'].forEach((k,j)=>s+=btn(960+j*150,820,140,'Compile '+k,'c'+k));
-  s+=T(900,765,note,'#ffd166',14);
-  const w=word.map(sg).join(' ');s+=T(40,880,'Word: '+(w.length>130?'… '+w.slice(-130):w||'empty'),'#c9d4e8',13);
-  G.innerHTML=s;
+let head=T(40,40,'Aton Ra anyon instrument — graphene + Hall + Bismillah XY scope','#e8eefc',20);
+const MODES=['Anyons','Shor curve','Polygons','Bismillah','Graphene','Hall-Shor'];
+MODES.forEach((l,k)=>head+=btn(820+k*128,12,120,l,'m'+k,mode===k));
+head+=btn(1450,50,140,AUDIO.on?'AUDIO ON':'AUDIO OFF','audio',AUDIO.on);
+const fo=document.getElementById('binFO');
+if(fo)fo.style.display=(mode===3||(mode===4&&GPH_ENC))?'block':'none';
+if(mode===3){G.innerHTML=head+binScopeView()+btn(40,820,150,'Detail: —','none')+btn(200,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);return}
+if(mode===4){
+if(GPH_ENC){
+let s=head+gphEncView();
+s+=btn(40,820,170,'Encode: ON','genc',true);
+s+=btn(220,820,170,'Size: S='+ENC.size,'gsize');
+s+=btn(400,820,170,'Re-encode','gencre');
+s+=btn(580,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
+G.innerHTML=s;return;
 }
-
-// =============== MODIFIED ACT ===============
+let s=head+gphView();
+s+=btn(40,820,170,'Encode: OFF','genc',false);
+s+=btn(220,820,150,'Detail: '+GPH_DETAIL_NAMES[GPH_DETAIL],'detail');
+s+=btn(380,820,170,GPH_DUAL?'Monolayer':'Bilayer (AB)','dual');
+s+=btn(560,820,150,spin?'Stop spin':'Auto spin','spin',spin);
+s+=btn(720,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
+G.innerHTML=s;return;
+}
+if(mode===5){let s=head+hallView();
+s+=btn(40,820,150,'Cycle ν','hallnu');
+s+=btn(200,820,150,'B: '+['low','med','high'][HALL_B],'hallb');
+s+=btn(380,820,150,spin?'Stop spin':'Auto spin','spin',spin);
+s+=btn(540,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);
+G.innerHTML=s;return}
+if(mode===1||mode===2){G.innerHTML=head+(mode===1?shorView():polyView())+btn(1450,820,110,'Spin','spin',spin);return}
+let s=head+cloud()+T(40,72,'τ × τ = 1 + τ. Drag to turn the braid.','#7f8db0')+braidView()+side();
+for(let k=1;k<n;k++){const x=40+(k-1)*108;s+=btn(x,775,50,'σ'+k,'g'+k)+btn(x+52,775,50,'σ'+k+'⁻¹','g-'+k)}
+[['Anyons −','less'],['Anyons +','more'],['Charge '+(q?'τ':'1'),'q'],['Undo','undo'],['Clear','clear'],['Random','rand'],['Spin','spin'],['Copy word','copy']].forEach(([l,a],k)=>s+=btn(40+k*112,820,106,l,a,a==='spin'&&spin));
+['H','X','S','T'].forEach((k,j)=>s+=btn(960+j*150,820,140,'Compile '+k,'c'+k));
+s+=T(900,765,note,'#ffd166',14);
+const w=word.map(sg).join(' ');s+=T(40,880,'Word: '+(w.length>130?'… '+w.slice(-130):w||'empty'),'#c9d4e8',13);
+G.innerHTML=s;
+}
 function act(a){
-  if(a==='xyG'||a==='xyB')return xyScopeButton(a);
-  if(/^m\d$/.test(a)){
-    mode=+a[1];
-    const fo=document.getElementById('binFO');
-    if(fo)fo.style.display=(mode===3)?'block':'none';
-    if(mode<3&&AUDIO.ctx&&AUDIO.on){
-      // keep audio on but stop sending fresh samples; old buffer loops
-    }
-    return draw();
-  }
-  if(/^p\d$/.test(a)){pick=+a[1];return draw()}
-  if(a==='audio'){toggleAudio();return}
-  if(a==='detail'){GPH_DETAIL=(GPH_DETAIL+1)%4;return draw()}
-  if(a.startsWith('detail')&&a.length>6){GPH_DETAIL=+a.slice(6);return draw()}
-  if(a==='dual'){GPH_DUAL=!GPH_DUAL;return draw()}
-  if(a==='hallnu'){HALL_IDX=(HALL_IDX+1)%HALL_NU_TABLE.length;return draw()}
-  if(a.startsWith('hallnu')&&a.length>6){HALL_IDX=+a.slice(6);return draw()}
-  if(a==='hallb'){HALL_B=(HALL_B+1)%3;return draw()}
-  if(a==='size'){pi=(pi+1)%3;newKey();return draw()}
-  if(a==='key'){newKey();return draw()}
-  if(a==='step'){if(step===4)newKey();else{step++;if(step===2)measure();if(step===3)fourier();if(step===4)recover()}return draw()}
-  if(a[0]==='g')word.push(+a.slice(1));
-  else if(a[0]==='c'&&TARGET[a[1]]){note='Searching…';draw();setTimeout(()=>{n=3;q=1;const r=compile(su2(TARGET[a[1]]));word=r.word;
-    note=`${a[1]}: ${word.length} braids, error ${r.err.toExponential(2)} (global phase ignored)`;draw()},40);return}
-  else if(a==='clear')word=[];
-  else if(a==='copy'){const t=word.map(sg).join(' ');try{navigator.clipboard.writeText(t).catch(()=>{});note='Copy requested.'}catch(e){note='Copy is blocked here.'}}
-  else if(a==='less'){n--;reset()}else if(a==='more'){n++;reset()}
-  else if(a==='q'){q^=1;reset()}else if(a==='undo')word.pop();
-  else if(a==='rand')for(let k=0;k<6;k++)word.push((1+Math.floor(Math.random()*(n-1)))*(Math.random()<.5?-1:1));
-  else if(a==='spin')spin=!spin;
-  else if(a.startsWith('tab'))tab=+a[3];
-  if(!['copy','spin','audio','detail','dual','hallnu','hallb'].includes(a)&&!a.startsWith('tab')&&!a.startsWith('detail')&&!a.startsWith('hallnu'))note='';
-  draw();
+if(a==='xyG'||a==='xyB')return xyScopeButton(a);
+if(/^m\d$/.test(a)){
+mode=+a[1];
+const fo=document.getElementById('binFO');
+if(fo)fo.style.display=(mode===3||(mode===4&&GPH_ENC))?'block':'none';
+if(mode<3&&AUDIO.ctx&&AUDIO.on){}
+return draw();
 }
-
-// =============== NEW: LIVE XY SCOPE (measures the real audio output) ===============
-// Taps the actual stereo signal the instrument plays (before the speaker volume): left = X, right = Y.
-// It is drawn like an analogue X/Y scope with the same controls as XaudYo. Nothing is recomputed from
-// geometry, so if the shape appears here the audio really contains it. The cyan overlay is the exact
-// sample buffer that was sent to the audio engine, and Fidelity compares it with what the tap measured.
+if(/^p\d$/.test(a)){pick=+a[1];return draw()}
+if(a==='audio'){toggleAudio();return}
+if(a==='genc'){
+GPH_ENC=!GPH_ENC;
+if(GPH_ENC){spin=false;encBuild()}else{ENC=null}
+const fo=document.getElementById('binFO');
+if(fo&&mode===4)fo.style.display=GPH_ENC?'block':'none';
+return draw();
+}
+if(a==='gencre'){encDirty=true;encBuild();encSend();return draw()}
+if(a==='gsize'){GPH_SI=(GPH_SI+1)%GPH_SIZES.length;encBuild();encSend();return draw()}
+if(/^gsize\d$/.test(a)){GPH_SI=+a.slice(5);encBuild();encSend();return draw()}
+if(a==='detail'){GPH_DETAIL=(GPH_DETAIL+1)%4;return draw()}
+if(a.startsWith('detail')&&a.length>6){GPH_DETAIL=+a.slice(6);return draw()}
+if(a==='dual'){GPH_DUAL=!GPH_DUAL;return draw()}
+if(a==='hallnu'){HALL_IDX=(HALL_IDX+1)%HALL_NU_TABLE.length;return draw()}
+if(a.startsWith('hallnu')&&a.length>6){HALL_IDX=+a.slice(6);return draw()}
+if(a==='hallb'){HALL_B=(HALL_B+1)%3;return draw()}
+if(a==='size'){pi=(pi+1)%3;newKey();return draw()}
+if(a==='key'){newKey();return draw()}
+if(a==='step'){if(step===4)newKey();else{step++;if(step===2)measure();if(step===3)fourier();if(step===4)recover()}return draw()}
+if(a[0]==='g')word.push(+a.slice(1));
+else if(a[0]==='c'&&TARGET[a[1]]){note='Searching…';draw();setTimeout(()=>{n=3;q=1;const r=compile(su2(TARGET[a[1]]));word=r.word;
+note=`${a[1]}: ${word.length} braids, error ${r.err.toExponential(2)} (global phase ignored)`;draw()},40);return}
+else if(a==='clear')word=[];
+else if(a==='copy'){const t=word.map(sg).join(' ');try{navigator.clipboard.writeText(t).catch(()=>{});note='Copy requested.'}catch(e){note='Copy is blocked here.'}}
+else if(a==='less'){n--;reset()}else if(a==='more'){n++;reset()}
+else if(a==='q'){q^=1;reset()}else if(a==='undo')word.pop();
+else if(a==='rand')for(let k=0;k<6;k++)word.push((1+Math.floor(Math.random()*(n-1)))*(Math.random()<.5?-1:1));
+else if(a==='spin')spin=!spin;
+else if(a.startsWith('tab'))tab=+a[3];
+if(!['copy','spin','audio','detail','dual','hallnu','hallb'].includes(a)&&!a.startsWith('tab')&&!a.startsWith('detail')&&!a.startsWith('hallnu'))note='';
+draw();
+}
+// =============== LIVE XY SCOPE (measures the real audio output) ===============
 const SCOPE={open:false,n:2048,gain:1.6,swap:false,decay:true,speed:0.12,spread:0.03,vol:0.42,ref:false,lines:false,clear:true,shown:null,boY:null,lastMode:-1};
-const TAP={node:null,kind:null,busy:false,failed:false,L:new Float32Array(16384),R:new Float32Array(16384),w:0,count:0,src:null};
-const TAP_MASK=16383;
+const TAP={node:null,kind:null,busy:false,failed:false,L:new Float32Array(131072),R:new Float32Array(131072),w:0,count:0,src:null};
+const TAP_MASK=131071;
 const XY={cv:null,c:null,ov:null,oc:null,frames:0,t0:0,fps:0,lastCount:0};
 const TAP_SRC=[
 "class TapProc extends AudioWorkletProcessor{",
@@ -770,228 +836,260 @@ const TAP_SRC=[
 "registerProcessor('ziz-tap',TapProc);"
 ].join('\n');
 function tapPush(a,b,len){
-  let w=TAP.w;
-  for(let k=0;k<len;k++){TAP.L[w]=a[k];TAP.R[w]=b[k];w=(w+1)&TAP_MASK}
-  TAP.w=w;TAP.count+=len;
+let w=TAP.w;
+for(let k=0;k<len;k++){TAP.L[w]=a[k];TAP.R[w]=b[k];w=(w+1)&TAP_MASK}
+TAP.w=w;TAP.count+=len;
 }
 function attachTap(){
-  const ctx=AUDIO.ctx;
-  if(!ctx||!AUDIO.node||TAP.node||TAP.busy||TAP.failed)return;
-  TAP.busy=true;
-  const viaScript=()=>{
-    try{
-      const sp=ctx.createScriptProcessor(1024,2,1);
-      sp.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;tapPush(a,b,a.length)};
-      AUDIO.node.connect(sp);sp.connect(ctx.destination);TAP.node=sp;TAP.kind='script';
-    }catch(e){TAP.failed=true}
-    TAP.busy=false;
-  };
-  if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
-    let url=null;
-    try{url=URL.createObjectURL(new Blob([TAP_SRC],{type:'application/javascript'}))}catch(e){}
-    if(url){
-      ctx.audioWorklet.addModule(url).then(()=>{
-        const nd=new AudioWorkletNode(ctx,'ziz-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit'});
-        nd.port.onmessage=e=>tapPush(e.data.l,e.data.r,e.data.l.length);
-        AUDIO.node.connect(nd);nd.connect(ctx.destination);TAP.node=nd;TAP.kind='worklet';TAP.busy=false;
-      }).catch(viaScript);
-      return;
-    }
-  }
-  viaScript();
+const ctx=AUDIO.ctx;
+if(!ctx||!AUDIO.node||TAP.node||TAP.busy||TAP.failed)return;
+TAP.busy=true;
+const viaScript=()=>{
+try{
+const sp=ctx.createScriptProcessor(1024,2,1);
+sp.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;tapPush(a,b,a.length)};
+AUDIO.node.connect(sp);sp.connect(ctx.destination);TAP.node=sp;TAP.kind='script';
+}catch(e){TAP.failed=true}
+TAP.busy=false;
+};
+if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
+let url=null;
+try{url=URL.createObjectURL(new Blob([TAP_SRC],{type:'application/javascript'}))}catch(e){}
+if(url){
+ctx.audioWorklet.addModule(url).then(()=>{
+const nd=new AudioWorkletNode(ctx,'ziz-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit'});
+nd.port.onmessage=e=>tapPush(e.data.l,e.data.r,e.data.l.length);
+AUDIO.node.connect(nd);nd.connect(ctx.destination);TAP.node=nd;TAP.kind='worklet';TAP.busy=false;
+}).catch(viaScript);
+return;
+}
+}
+viaScript();
 }
 function ensureAudioOn(){
-  if(!AUDIO.ctx){startAudio();return}
-  AUDIO.on=true;
-  if(AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();
-  if(AUDIO.gain)AUDIO.gain.gain.value=SCOPE.vol;
+if(!AUDIO.ctx){startAudio();return}
+AUDIO.on=true;
+if(AUDIO.ctx.state==='suspended')AUDIO.ctx.resume();
+if(AUDIO.gain)AUDIO.gain.gain.value=SCOPE.vol;
+if(GPH_ENC)encSend();
 }
 function xyScopeButton(a){
-  const m=a==='xyG'?4:3;
-  if(SCOPE.open&&mode===m){SCOPE.open=false;return draw()}
-  mode=m;SCOPE.open=true;SCOPE.clear=true;
-  SCOPE.n=m===4?2048:512;
-  const sl=document.getElementById('xyN'),sv=document.getElementById('xyNv');
-  if(sl){sl.value=SCOPE.n;sv.textContent=String(SCOPE.n)}
-  SCOPE.spread=m===4?0.006:0.03;
-  const sp=document.getElementById('xySpread'),spv=document.getElementById('xySpreadv');
-  if(sp){sp.value=SCOPE.spread;spv.textContent=SCOPE.spread.toFixed(3)}
-  ensureAudioOn();
-  draw();
+const m=a==='xyG'?4:3;
+if(SCOPE.open&&mode===m){SCOPE.open=false;return draw()}
+mode=m;SCOPE.open=true;SCOPE.clear=true;
+SCOPE.n=m===4?2048:512;
+const sl=document.getElementById('xyN'),sv=document.getElementById('xyNv');
+if(sl){sl.value=SCOPE.n;sv.textContent=String(SCOPE.n)}
+SCOPE.spread=m===4?0.006:0.03;
+const sp=document.getElementById('xySpread'),spv=document.getElementById('xySpreadv');
+if(sp){sp.value=SCOPE.spread;spv.textContent=SCOPE.spread.toFixed(3)}
+ensureAudioOn();
+draw();
 }
 function xyScopeLayout(){
-  const fo=document.getElementById('xyFO');if(!fo)return;
-  const show=SCOPE.open&&mode>=3;
-  if(SCOPE.shown!==show){SCOPE.shown=show;fo.style.display=show?'block':'none';SCOPE.clear=true}
-  if(SCOPE.lastMode!==mode){SCOPE.lastMode=mode;SCOPE.clear=true}
-  const bfo=document.getElementById('binFO');
-  if(bfo){const y=show?476:180,hh=show?324:380;
-    if(SCOPE.boY!==y){SCOPE.boY=y;bfo.setAttribute('y',y);bfo.setAttribute('height',hh)}}
+const fo=document.getElementById('xyFO');if(!fo)return;
+const show=SCOPE.open&&mode>=3;
+if(SCOPE.shown!==show){SCOPE.shown=show;fo.style.display=show?'block':'none';SCOPE.clear=true}
+if(SCOPE.lastMode!==mode){SCOPE.lastMode=mode;SCOPE.clear=true}
+const bfo=document.getElementById('binFO');
+if(bfo){const y=show?476:180,hh=show?324:380;
+if(SCOPE.boY!==y){SCOPE.boY=y;bfo.setAttribute('y',y);bfo.setAttribute('height',hh)}}
 }
-// MODIFIED DRAW: the original drawing code plus the two scope buttons
 function draw(){
-  drawCore();
-  G.insertAdjacentHTML('beforeend',
-    btn(1210,860,185,'XY SCOPE · GRAPHENE','xyG',SCOPE.open&&mode===4)+
-    btn(1405,860,185,'XY SCOPE · BISMILLAH','xyB',SCOPE.open&&mode===3));
-  xyScopeLayout();
+drawCore();
+G.insertAdjacentHTML('beforeend',
+btn(1210,860,185,'XY SCOPE · GRAPHENE','xyG',SCOPE.open&&mode===4)+
+btn(1405,860,185,'XY SCOPE · BISMILLAH','xyB',SCOPE.open&&mode===3));
+xyScopeLayout();
 }
-// compare what the tap measured with the buffer that was sent (best cyclic alignment)
 function xyFidelity(){
-  const S=TAP.src;
-  if(!S||S.n<2||TAP.count<2048)return null;
-  const n=S.n,M=Math.min(n,2048),cl=new Float32Array(M),cr=new Float32Array(M);
-  for(let k=0;k<M;k++){const j=(TAP.w-M+k)&TAP_MASK;cl[k]=TAP.L[j];cr[k]=TAP.R[j]}
-  let best=1e30,bs=0;
-  for(let s=0;s<n;s++){let e=0;for(let k=0;k<M;k+=61){const j=(k+s)%n,dx=cl[k]-S.x[j],dy=cr[k]-S.y[j];e+=dx*dx+dy*dy}if(e<best){best=e;bs=s}}
-  let err=0,pw=0;
-  for(let k=0;k<M;k++){const j=(k+bs)%n,dx=cl[k]-S.x[j],dy=cr[k]-S.y[j];err+=dx*dx+dy*dy;pw+=S.x[j]*S.x[j]+S.y[j]*S.y[j]}
-  return{fid:pw>0?Math.max(0,1-Math.sqrt(err/pw)):0,rms:Math.sqrt(err/M),lag:bs};
+const S=TAP.src;
+if(!S||S.n<2||TAP.count<2048)return null;
+const n=S.n,M=Math.min(n,2048),cl=new Float32Array(M),cr=new Float32Array(M);
+for(let k=0;k<M;k++){const j=(TAP.w-M+k)&TAP_MASK;cl[k]=TAP.L[j];cr[k]=TAP.R[j]}
+let best=1e30,bs=0;
+for(let s=0;s<n;s++){let e=0;for(let k=0;k<M;k+=61){const j=(k+s)%n,dx=cl[k]-S.x[j],dy=cr[k]-S.y[j];e+=dx*dx+dy*dy}if(e<best){best=e;bs=s}}
+let err=0,pw=0;
+for(let k=0;k<M;k++){const j=(k+bs)%n,dx=cl[k]-S.x[j],dy=cr[k]-S.y[j];err+=dx*dx+dy*dy;pw+=S.x[j]*S.x[j]+S.y[j]*S.y[j]}
+return{fid:pw>0?Math.max(0,1-Math.sqrt(err/pw)):0,rms:Math.sqrt(err/M),lag:bs};
+}
+// decode the bits back out of the MEASURED samples (bond strain sign)
+function encDecode(){
+if(!ENC||!TAP.node||TAP.count<ENC.n)return null;
+const f=xyFidelity();if(!f)return null;
+const n=ENC.n,bs=f.lag,L=TAP.L,R=TAP.R;
+const acc=new Float64Array(ENC.bonds),cnt=new Int32Array(ENC.bonds);
+for(let j=0;j<n;j++){
+const k=(j-bs+n)%n, idx=(TAP.w-n+k)&TAP_MASK;
+const dev=(L[idx]-ENC.chx[j])*ENC.ppx[j]+(R[idx]-ENC.chy[j])*ENC.ppy[j];
+const b=ENC.bondOf[j];acc[b]+=dev;cnt[b]++;
+}
+let correct=0,tot=0;
+for(let b=0;b<ENC.bonds;b++){if(!cnt[b])continue;tot++;if((acc[b]>0?1:0)===ENC.bits[b])correct++}
+return tot?{match:correct/tot,tot}:null;
 }
 function xyInfo(){
-  const el=id=>document.getElementById(id);
-  const names={3:'Bismillah binary Lissajous',4:'Graphene bond-path walk',5:'Hall cyclotron orbit'};
-  el('xyTitle').textContent='XY SCOPE · '+(names[mode]||'');
-  el('xyFps').textContent='FPS: '+XY.fps;
-  const flowing=TAP.count!==XY.lastCount;XY.lastCount=TAP.count;
-  let st;
-  if(!AUDIO.ctx)st='Audio engine not started.';
-  else if(!TAP.node)st=TAP.failed?'Audio tap unavailable in this browser.':'Attaching audio tap…';
-  else if(!flowing)st='No samples arriving. Click the page to resume audio.';
-  else st='Tap: '+TAP.kind+' · '+Math.round(AUDIO.sr)+' Hz · '+(AUDIO.on?'feed live':'feed paused (AUDIO OFF)');
-  el('xyStat').textContent=st;
-  const f=flowing?xyFidelity():null,fe=el('xyFid');
-  if(f){fe.textContent='Fidelity vs sent buffer: '+(100*f.fid).toFixed(2)+'%  (RMS err '+f.rms.toFixed(5)+', lag '+f.lag+')';
-    fe.style.color=f.fid>0.995?'#7bd88f':f.fid>0.95?'#ffd166':'#ff7a59'}
-  else{fe.textContent='Fidelity vs sent buffer: waiting for audio';fe.style.color='#7f8db0'}
-  const N=Math.min(SCOPE.n,TAP.count,TAP_MASK+1);let pl=0,pr=0;
-  for(let k=0;k<N;k++){const j=(TAP.w-N+k)&TAP_MASK,a=Math.abs(TAP.L[j]),b=Math.abs(TAP.R[j]);if(a>pl)pl=a;if(b>pr)pr=b}
-  el('xyPk').textContent='Peak L(X) '+pl.toFixed(3)+' · Peak R(Y) '+pr.toFixed(3);
+const el=id=>document.getElementById(id);
+const names={3:'Bismillah binary Lissajous',4:'Graphene bond-path walk',5:'Hall cyclotron orbit'};
+el('xyTitle').textContent='XY SCOPE · '+(names[mode]||'');
+el('xyFps').textContent='FPS: '+XY.fps;
+const flowing=TAP.count!==XY.lastCount;XY.lastCount=TAP.count;
+let st;
+if(!AUDIO.ctx)st='Audio engine not started.';
+else if(!TAP.node)st=TAP.failed?'Audio tap unavailable in this browser.':'Attaching audio tap…';
+else if(!flowing)st='No samples arriving. Click the page to resume audio.';
+else st='Tap: '+TAP.kind+' · '+Math.round(AUDIO.sr)+' Hz · '+(AUDIO.on?'feed live':'feed paused (AUDIO OFF)');
+el('xyStat').textContent=st;
+const f=flowing?xyFidelity():null,fe=el('xyFid');
+if(f){fe.textContent='Fidelity vs sent buffer: '+(100*f.fid).toFixed(2)+'%  (RMS err '+f.rms.toFixed(5)+', lag '+f.lag+')';
+fe.style.color=f.fid>0.995?'#7bd88f':f.fid>0.95?'#ffd166':'#ff7a59'}
+else{fe.textContent='Fidelity vs sent buffer: waiting for audio';fe.style.color='#7f8db0'}
+const N=Math.min(SCOPE.n,TAP.count,TAP_MASK+1);let pl=0,pr=0;
+for(let k=0;k<N;k++){const j=(TAP.w-N+k)&TAP_MASK,a=Math.abs(TAP.L[j]),b=Math.abs(TAP.R[j]);if(a>pl)pl=a;if(b>pr)pr=b}
+el('xyPk').textContent='Peak L(X) '+pl.toFixed(3)+' · Peak R(Y) '+pr.toFixed(3);
+const ee=el('xyEnc');
+if(GPH_ENC&&ENC&&mode===4){
+if(TAP.count<ENC.n){ee.textContent='Decoder: buffering '+ENC.n+' samples ('+TAP.count+')';ee.style.color='#7f8db0'}
+else{
+const d=encDecode();
+if(!d){ee.textContent='Decoder: waiting';ee.style.color='#7f8db0'}
+else{
+const pct=100*d.match,ok=pct>=99.5;
+ee.textContent='Decoded from audio: '+d.tot+' bonds · match '+pct.toFixed(2)+'% '+(ok?'PASS':'FAIL');
+ee.style.color=ok?'#7bd88f':'#ff7a59';
+}
+}
+}else if(GPH_ENC&&ENC){ee.textContent='Decoder: open XY SCOPE · GRAPHENE to verify';ee.style.color='#7f8db0'}
+else{ee.textContent='';}
 }
 function xyFrame(){
-  requestAnimationFrame(xyFrame);
-  if(!(SCOPE.open&&mode>=3)||!XY.c)return;
-  if(AUDIO.ctx&&AUDIO.node&&!TAP.node&&!TAP.busy&&!TAP.failed)attachTap();
-  const c=XY.c,W=XY.cv.width,H=XY.cv.height,cx=W/2,cy=H/2,sc=cx*0.6*SCOPE.gain,sw=SCOPE.swap;
-  const px=(l,r)=>cx+(sw?r:l)*sc,py=(l,r)=>cy-(sw?l:r)*sc;
-  c.globalCompositeOperation='source-over';
-  if(SCOPE.clear||!SCOPE.decay){c.fillStyle='#000';c.fillRect(0,0,W,H);SCOPE.clear=false}
-  else{c.fillStyle='rgba(0,0,0,'+SCOPE.speed+')';c.fillRect(0,0,W,H)}
-  const N=Math.min(SCOPE.n,TAP.count,TAP_MASK+1);
-  if(N>1){
-    const s0=TAP.w-N;
-    if(SCOPE.lines){
-      c.beginPath();
-      for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK,x=px(TAP.L[j],TAP.R[j]),y=py(TAP.L[j],TAP.R[j]);if(k)c.lineTo(x,y);else c.moveTo(x,y)}
-      c.strokeStyle='rgba(190,205,230,0.28)';c.lineWidth=1.5;c.stroke();
-    }
-    c.globalCompositeOperation='lighter';c.fillStyle='rgba(215,228,245,0.75)';
-    c.beginPath();
-    if(SCOPE.spread>0){
-      // visual-only particle cloud: each measured sample is drawn as 3 jittered particles (set spread to 0 for the exact trace)
-      const jr=SCOPE.spread*cx*1.4,g=()=>(Math.random()+Math.random()+Math.random()-1.5)*jr;
-      c.fillStyle='rgba(215,228,245,0.45)';
-      for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK,x=px(TAP.L[j],TAP.R[j]),y=py(TAP.L[j],TAP.R[j]);
-        for(let m=0;m<3;m++)c.rect(x+g()-0.9,y+g()-0.9,1.8,1.8)}
-    }else{
-      for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK;c.rect(px(TAP.L[j],TAP.R[j])-0.9,py(TAP.L[j],TAP.R[j])-0.9,1.8,1.8)}
-    }
-    c.fill();
-  }
-  const o=XY.oc;o.clearRect(0,0,W,H);
-  o.lineWidth=1;o.strokeStyle='rgba(124,156,255,0.22)';
-  o.beginPath();o.moveTo(cx,0);o.lineTo(cx,H);o.moveTo(0,cy);o.lineTo(W,cy);o.stroke();
-  o.strokeStyle='rgba(124,156,255,0.10)';o.beginPath();
-  for(let r=1;r<=4;r++){o.moveTo(cx+r*cx/4,cy);o.arc(cx,cy,r*cx/4,0,2*Math.PI)}
-  o.stroke();
-  const S=TAP.src;
-  if(SCOPE.ref&&S&&S.n>1){
-    o.fillStyle='rgba(79,209,232,0.9)';o.beginPath();
-    for(let k=0;k<S.n;k+=2)o.rect(px(S.x[k],S.y[k])-0.7,py(S.x[k],S.y[k])-0.7,1.4,1.4);
-    o.fill();
-  }
-  XY.frames++;const now=performance.now();
-  if(now-XY.t0>=500){XY.fps=Math.round(XY.frames*1000/(now-XY.t0));XY.frames=0;XY.t0=now;xyInfo()}
+requestAnimationFrame(xyFrame);
+if(!(SCOPE.open&&mode>=3)||!XY.c)return;
+if(AUDIO.ctx&&AUDIO.node&&!TAP.node&&!TAP.busy&&!TAP.failed)attachTap();
+const c=XY.c,W=XY.cv.width,H=XY.cv.height,cx=W/2,cy=H/2,sc=cx*0.6*SCOPE.gain,sw=SCOPE.swap;
+const px=(l,r)=>cx+(sw?r:l)*sc,py=(l,r)=>cy-(sw?l:r)*sc;
+c.globalCompositeOperation='source-over';
+if(SCOPE.clear||!SCOPE.decay){c.fillStyle='#000';c.fillRect(0,0,W,H);SCOPE.clear=false}
+else{c.fillStyle='rgba(0,0,0,'+SCOPE.speed+')';c.fillRect(0,0,W,H)}
+const N=Math.min(SCOPE.n,TAP.count,TAP_MASK+1);
+if(N>1){
+const s0=TAP.w-N;
+if(SCOPE.lines){
+c.beginPath();
+for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK,x=px(TAP.L[j],TAP.R[j]),y=py(TAP.L[j],TAP.R[j]);if(k)c.lineTo(x,y);else c.moveTo(x,y)}
+c.strokeStyle='rgba(190,205,230,0.28)';c.lineWidth=1.5;c.stroke();
+}
+c.globalCompositeOperation='lighter';c.fillStyle='rgba(215,228,245,0.75)';
+c.beginPath();
+if(SCOPE.spread>0){
+const jr=SCOPE.spread*cx*1.4,g=()=>(Math.random()+Math.random()+Math.random()-1.5)*jr;
+c.fillStyle='rgba(215,228,245,0.45)';
+for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK,x=px(TAP.L[j],TAP.R[j]),y=py(TAP.L[j],TAP.R[j]);
+for(let m=0;m<3;m++)c.rect(x+g()-0.9,y+g()-0.9,1.8,1.8)}
+}else{
+for(let k=0;k<N;k++){const j=(s0+k)&TAP_MASK;c.rect(px(TAP.L[j],TAP.R[j])-0.9,py(TAP.L[j],TAP.R[j])-0.9,1.8,1.8)}
+}
+c.fill();
+}
+const o=XY.oc;o.clearRect(0,0,W,H);
+o.lineWidth=1;o.strokeStyle='rgba(124,156,255,0.22)';
+o.beginPath();o.moveTo(cx,0);o.lineTo(cx,H);o.moveTo(0,cy);o.lineTo(W,cy);o.stroke();
+o.strokeStyle='rgba(124,156,255,0.10)';o.beginPath();
+for(let r=1;r<=4;r++){o.moveTo(cx+r*cx/4,cy);o.arc(cx,cy,r*cx/4,0,2*Math.PI)}
+o.stroke();
+const S=TAP.src;
+if(SCOPE.ref&&S&&S.n>1){
+o.fillStyle='rgba(79,209,232,0.9)';o.beginPath();
+const st=Math.max(1,Math.floor(S.n/4096));
+for(let k=0;k<S.n;k+=st)o.rect(px(S.x[k],S.y[k])-0.7,py(S.x[k],S.y[k])-0.7,1.4,1.4);
+o.fill();
+}
+XY.frames++;const now=performance.now();
+if(now-XY.t0>=500){XY.fps=Math.round(XY.frames*1000/(now-XY.t0));XY.frames=0;XY.t0=now;xyInfo()}
 }
 function initXYScope(){
-  const $=id=>document.getElementById(id);
-  XY.cv=$('xyCv');XY.ov=$('xyOv');
-  if(!XY.cv||!XY.ov)return;
-  XY.c=XY.cv.getContext('2d');XY.oc=XY.ov.getContext('2d');
-  // keep the panel's own controls from rotating the 3D view
-  $('xyPanel').addEventListener('pointerdown',e=>e.stopPropagation());
-  const rng=(id,vid,key,fmt,fn)=>{const el=$(id),lab=$(vid);
-    const upd=()=>{const v=parseFloat(el.value);SCOPE[key]=v;lab.textContent=fmt(v);if(fn)fn(v)};
-    el.addEventListener('input',upd);upd()};
-  rng('xyN','xyNv','n',v=>String(v|0),()=>{SCOPE.clear=true});
-  rng('xyGain','xyGainv','gain',v=>v.toFixed(1),()=>{SCOPE.clear=true});
-  rng('xySp','xySpv','speed',v=>v.toFixed(2));
-  rng('xySpread','xySpreadv','spread',v=>v.toFixed(3),()=>{SCOPE.clear=true});
-  rng('xyVol','xyVolv','vol',v=>v.toFixed(2),v=>{if(AUDIO.gain&&AUDIO.on)AUDIO.gain.gain.value=v});
-  const chk=(id,key,clr)=>$(id).addEventListener('change',e=>{SCOPE[key]=e.target.checked;if(clr)SCOPE.clear=true});
-  chk('xySwap','swap',true);chk('xyDecay','decay',true);chk('xyRef','ref');chk('xyLines','lines',true);
-  $('xyClose').addEventListener('click',()=>{SCOPE.open=false;draw()});
-  // browsers only allow audio after a gesture: resume on any release if the engine is suspended
-  addEventListener('pointerup',()=>{if(AUDIO.ctx&&AUDIO.on&&AUDIO.ctx.state==='suspended')AUDIO.ctx.resume()});
-  XY.t0=performance.now();
-  requestAnimationFrame(xyFrame);
+const $=id=>document.getElementById(id);
+XY.cv=$('xyCv');XY.ov=$('xyOv');
+if(!XY.cv||!XY.ov)return;
+XY.c=XY.cv.getContext('2d');XY.oc=XY.ov.getContext('2d');
+$('xyPanel').addEventListener('pointerdown',e=>e.stopPropagation());
+const rng=(id,vid,key,fmt,fn)=>{const el=$(id),lab=$(vid);
+const upd=()=>{const v=parseFloat(el.value);SCOPE[key]=v;lab.textContent=fmt(v);if(fn)fn(v)};
+el.addEventListener('input',upd);upd()};
+rng('xyN','xyNv','n',v=>String(v|0),()=>{SCOPE.clear=true});
+rng('xyGain','xyGainv','gain',v=>v.toFixed(1),()=>{SCOPE.clear=true});
+rng('xySp','xySpv','speed',v=>v.toFixed(2));
+rng('xySpread','xySpreadv','spread',v=>v.toFixed(3),()=>{SCOPE.clear=true});
+rng('xyVol','xyVolv','vol',v=>v.toFixed(2),v=>{if(AUDIO.gain&&AUDIO.on)AUDIO.gain.gain.value=v});
+const chk=(id,key,clr)=>$(id).addEventListener('change',e=>{SCOPE[key]=e.target.checked;if(clr)SCOPE.clear=true});
+chk('xySwap','swap',true);chk('xyDecay','decay',true);chk('xyRef','ref');chk('xyLines','lines',true);
+$('xyClose').addEventListener('click',()=>{SCOPE.open=false;draw()});
+addEventListener('pointerup',()=>{if(AUDIO.ctx&&AUDIO.on&&AUDIO.ctx.state==='suspended')AUDIO.ctx.resume()});
+XY.t0=performance.now();
+requestAnimationFrame(xyFrame);
 }
-
 // =============== BINARY OVERLAY INIT ===============
 function initBinOverlay(){
-  const inp=document.getElementById('binInput');
-  const cnt=document.getElementById('binCount');
-  const apply=document.getElementById('binApply');
-  const clear=document.getElementById('binClear');
-  const rand=document.getElementById('binRand');
-  if(!inp)return;
-  inp.value=BIN_STR;
-  function refresh(){
-    const raw=inp.value.replace(/[^01]/g,'');
-    cnt.textContent=raw.length+' bits';
-    cnt.style.color=raw.length>0?'#7bd88f':'#1f7a3d';
-  }
-  inp.addEventListener('input',refresh);
-  inp.addEventListener('keydown',e=>{
-    if(e.key.length===1&&!/[01]/.test(e.key)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();
-  });
-  if(apply)apply.addEventListener('click',()=>{
-    BIN_STR=inp.value.replace(/[^01]/g,'');
-    binBuildAudio();draw();
-  });
-  if(clear)clear.addEventListener('click',()=>{
-    inp.value='';BIN_STR='';BIN_AUDIO.n=0;refresh();draw();
-  });
-  if(rand)rand.addEventListener('click',()=>{
-    let s='';
-    for(let k=0;k<256;k++)s+=Math.random()<0.5?'0':'1';
-    inp.value=s;BIN_STR=s;binBuildAudio();refresh();draw();
-  });
-  refresh();
-  binBuildAudio();
+const inp=document.getElementById('binInput');
+const cnt=document.getElementById('binCount');
+const apply=document.getElementById('binApply');
+const clear=document.getElementById('binClear');
+const rand=document.getElementById('binRand');
+if(!inp)return;
+inp.value=BIN_STR;
+function refresh(){
+const raw=inp.value.replace(/[^01]/g,'');
+cnt.textContent=raw.length+' bits';
+cnt.style.color=raw.length>0?'#7bd88f':'#1f7a3d';
 }
-
-// =============== MAIN LOOP (animation frame counter) ===============
+inp.addEventListener('input',refresh);
+inp.addEventListener('keydown',e=>{
+if(e.key.length===1&&!/[01]/.test(e.key)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();
+});
+if(apply)apply.addEventListener('click',()=>{
+BIN_STR=inp.value.replace(/[^01]/g,'');
+binBuildAudio();
+if(GPH_ENC){encBuild();encSend()}
+draw();
+});
+if(clear)clear.addEventListener('click',()=>{
+inp.value='';BIN_STR='';BIN_AUDIO.n=0;refresh();
+if(GPH_ENC){encBuild();encSend()}
+draw();
+});
+if(rand)rand.addEventListener('click',()=>{
+let s='';
+for(let k=0;k<256;k++)s+=Math.random()<0.5?'0':'1';
+inp.value=s;BIN_STR=s;binBuildAudio();refresh();
+if(GPH_ENC){encBuild();encSend()}
+draw();
+});
+refresh();
+binBuildAudio();
+}
+// =============== MAIN LOOP ===============
 let i=0;
 const root=document.documentElement;
 root.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('[data-a]');
-  if(b)act(b.getAttribute('data-a'));
-  else drag=e.clientX;
+const b=e.target.closest('[data-a]');
+if(b)act(b.getAttribute('data-a'));
+else drag=e.clientX;
 });
-addEventListener('pointermove',e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;draw()}});
+addEventListener('pointermove',e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;
+if(!(mode===4&&GPH_ENC))draw()}});
 addEventListener('pointerup',()=>drag=null);
 addEventListener('pointercancel',()=>drag=null);
 addEventListener('keydown',e=>{if(mode>=3)return;const m=e.code.match(/^Digit([1-7])$/);
-  if(m&&+m[1]<n&&!e.ctrlKey&&!e.metaKey)act('g'+(e.shiftKey?'-':'')+m[1]);else if(e.key==='Backspace'){e.preventDefault();act('undo')}});
+if(m&&+m[1]<n&&!e.ctrlKey&&!e.metaKey)act('g'+(e.shiftKey?'-':'')+m[1]);else if(e.key==='Backspace'){e.preventDefault();act('undo')}});
 (function tick(){
-  i++;
-  if(spin&&drag===null)yaw+=.006;
-  if(spin||mode>=3)draw();
-  requestAnimationFrame(tick);
+i++;
+if(spin&&drag===null)yaw+=.006;
+if(spin||mode>=3){
+// in encode mode the lattice is static and cached: skip the expensive redraw
+if(!(mode===4&&GPH_ENC&&!encDirty))draw();
+}
+requestAnimationFrame(tick);
 })();
-
-// init binary overlay and draw initial frame
 initBinOverlay();
 initXYScope();
 draw();
