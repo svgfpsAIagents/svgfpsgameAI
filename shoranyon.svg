@@ -110,7 +110,7 @@ function shorView(){if(!E)newKey();const{r,p,pts,G:g,Q}=E;
     (step===2?E.line:E.peaks).forEach(([a,b])=>list.push([tor(a,b),6,step===2?'#ffd166':'#7bd88f']));
     if(step===4)list.push([tor(E.j,E.k),13,'#ff7a59'])}
   let s=list.sort((a,b)=>a[0][2]-b[0][2]).map(z=>dot(...z)).join('');
-  const cap=['Superposition: every pair (a,b), coloured by aG + bQ','Measure the point register: one winding line survives','Fourier transform: interference leaves peaks at k = jd','Read one peak and solve for the key'];
+  const cap=['Superposition: every pair (a,b) on the torus','Measure the point register: one winding line survives','Fourier transform: interference leaves peaks at k = jd','Read one peak and solve for the key'];
   s+=T(40,110,step?cap[step-1]:'Torus of all exponent pairs (a,b). Press Step.','#c9d4e8',16);
   s+=T(900,95,`Toy curve y² = x³ + 7 over F${p}, group order ${r}`,'#e8eefc',17)+T(900,122,`G = (${g})   public key Q = (${Q})`);
   s+=`<rect x="900" y="145" width="402" height="402" fill="#0d1424" stroke="#40527d"/>`;
