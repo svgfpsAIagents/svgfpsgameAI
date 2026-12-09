@@ -71,7 +71,10 @@
 <div xmlns="http://www.w3.org/1999/xhtml" id="dcmPanel" class="dcm-panel" style="width:100%;height:100%;display:flex;flex-direction:column;background:rgba(6,10,20,0.97);border:2px solid #7c9cff;padding:8px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c9d4e8;pointer-events:auto;gap:6px">
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
 <span style="color:#e8eefc;font-size:14px;letter-spacing:2px">DICOM · MRI PARTICLE VIEWER</span>
-<button id="dcmLoadBtn" class="dcm-btn" style="color:#ffd166;border-color:#ffd166">LOAD ZIP / DCM FILES</button>
+<span class="dcm-fw" style="position:relative;display:inline-block"><button id="dcmLoadBtn" class="dcm-btn" style="color:#ffd166;border-color:#ffd166">LOAD ZIP / DCM FILES</button><input id="dcmFileInput" type="file" multiple="multiple" title="Choose a DICOM ZIP or .dcm files" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;margin:0;padding:0"/></span>
+<span id="dcmDirWrap" class="dcm-fw" style="position:relative;display:inline-block"><button id="dcmDirBtn" class="dcm-btn">LOAD FOLDER</button><input id="dcmDirInput" type="file" multiple="multiple" webkitdirectory="webkitdirectory" title="Choose a folder of DICOM files" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;margin:0;padding:0"/></span>
+<button id="dcmAutoBtn" class="dcm-btn" style="color:#7bd88f;border-color:#7bd88f">AUTO-LOAD SAMPLE MRI (ANDROID / ONLINE)</button>
+<span id="dcmCacheTag" style="font-size:10.5px;color:#7f8db0"></span>
 <button id="dcmViewSlice" class="dcm-btn on">SLICES</button>
 <button id="dcmViewCloud" class="dcm-btn">PARTICLE CLOUD</button>
 <button id="dcmViewInfo" class="dcm-btn">STRUCTURE</button>
@@ -121,7 +124,7 @@
 <div id="dcmInfoBody" style="flex:1;min-height:80px;overflow-y:auto"></div>
 </div>
 </div>
-<div id="dcmStatus" style="color:#c9d4e8;font-size:12px">Drop a DICOM ZIP (any folder structure) or .dcm files onto this panel — JPEG-LS lossless/near-lossless, RLE, JPEG and uncompressed transfer syntaxes decode fully in-browser, offline. Slices are ordered by DICOM geometry (ImagePositionPatient → SliceLocation → InstanceNumber).</div>
+<div id="dcmStatus" style="color:#c9d4e8;font-size:12px">Tap LOAD ZIP / DCM FILES (works on Android too), drop a DICOM ZIP or .dcm files onto this panel, or press AUTO-LOAD SAMPLE MRI — JPEG-LS lossless/near-lossless, RLE, JPEG and uncompressed transfer syntaxes decode fully in-browser, offline. Slices are ordered by DICOM geometry (ImagePositionPatient → SliceLocation → InstanceNumber).</div>
 </div>
 </foreignObject>
 <script><![CDATA[
@@ -3560,26 +3563,120 @@ draw();
     const vb = [['dcmViewSlice', 'slice'], ['dcmViewCloud', 'cloud'], ['dcmViewInfo', 'info']];
     vb.forEach(function (p) { const el = $(p[0]); if (el) el.addEventListener('click', function () { dcmSetView(p[1]); }); });
     // load button + file input
+    // NOTE: inside an SVG document document.createElement() returns a plain (non-HTML) Element with
+    // no click(), so the old picker never opened. Real XHTML <input type=file> elements now live in
+    // the panel markup (transparent overlay = a genuine native tap on Android/iOS/desktop).
+    const isAndroid = /Android/i.test((navigator && navigator.userAgent) || '');
+    function onPick(ev) {
+      const fl = Array.prototype.slice.call((ev.target && ev.target.files) || []);
+      if (fl.length) dcmIngest(fl);
+      try { ev.target.value = ''; } catch (e) { /* ignore */ }
+    }
+    const fin = $('dcmFileInput'), din = $('dcmDirInput');
+    if (fin) fin.addEventListener('change', onPick);   // no accept= filter: Android greys out .dcm/odd MIME types
+    if (din) din.addEventListener('change', onPick);
+    const dw = $('dcmDirWrap');
+    if (dw && (isAndroid || !('webkitdirectory' in (din || {})))) dw.style.display = 'none';
+    // fallback for engines that route the tap to the button instead of the overlay input
     const load = $('dcmLoadBtn');
-    if (load) {
-      load.addEventListener('click', function () {
-        if (!A.fileInput) {
-          A.fileInput = document.createElement('input');
-          A.fileInput.type = 'file';
-          A.fileInput.multiple = true;
-          A.fileInput.accept = '.zip,.dcm,.dicom,.DCM,application/zip,application/octet-stream';
-          A.fileInput.style.display = 'none';
-          A.fileInput.addEventListener('change', function (ev) {
-            const fl = Array.prototype.slice.call(ev.target.files || []);
-            if (fl.length) dcmIngest(fl);
-            A.fileInput.value = '';
-          });
-          const host = $('dcmPanel') || document.body || document.documentElement;
-          host.appendChild(A.fileInput);
-        }
-        A.fileInput.click();
+    if (load) load.addEventListener('click', function () {
+      const inp = $('dcmFileInput');
+      if (inp && typeof inp.click === 'function') inp.click();
+      else {
+        const x = document.createElementNS('http://www.w3.org/1999/xhtml', 'input');
+        x.type = 'file'; x.multiple = true;
+        x.addEventListener('change', onPick);
+        if (typeof x.click === 'function') x.click();
+      }
+    });
+
+    // ---- AUTO-LOAD online sample (cached in IndexedDB so it works offline afterwards) ----
+    const SAMPLE_URL = 'https://svgfpsaiagents.github.io/svgfpsgameAI/minipacs-sample-brain-mri.zip';
+    function idb() {
+      return new Promise(function (res, rej) {
+        if (!window.indexedDB) { rej(new Error('IndexedDB unavailable')); return; }
+        const r = indexedDB.open('shoranyon-dicom', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('blobs'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error || new Error('IndexedDB error')); };
       });
     }
+    async function idbGet(k) {
+      const db = await idb();
+      return new Promise(function (res, rej) {
+        const q = db.transaction('blobs', 'readonly').objectStore('blobs').get(k);
+        q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); };
+      });
+    }
+    async function idbPut(k, v) {
+      const db = await idb();
+      return new Promise(function (res, rej) {
+        const t = db.transaction('blobs', 'readwrite');
+        t.objectStore('blobs').put(v, k);
+        t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; t.onabort = function () { rej(t.error); };
+      });
+    }
+    function cacheTag(on) {
+      const el = $('dcmCacheTag');
+      if (el) { el.textContent = on ? 'sample cached · works offline ✓' : ''; el.style.color = '#7bd88f'; }
+    }
+    idbGet('sample').then(function (c) { cacheTag(!!c); }).catch(function () { /* no cache available */ });
+    async function downloadSample() {
+      const st = $('dcmStatus'), bar = $('dcmProgWrap'), barIn = $('dcmProg');
+      if (bar) bar.style.display = 'block';
+      const resp = await fetch(SAMPLE_URL, { mode: 'cors' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const total = +resp.headers.get('content-length') || 0;
+      let out;
+      if (resp.body && resp.body.getReader) {
+        const rd = resp.body.getReader(), chunks = []; let got = 0;
+        for (;;) {
+          const r = await rd.read();
+          if (r.done) break;
+          chunks.push(r.value); got += r.value.length;
+          if (barIn) barIn.style.width = (total ? Math.min(100, got / total * 100) : 50).toFixed(0) + '%';
+          if (st) st.textContent = 'Downloading sample brain MRI… ' + (got / 1048576).toFixed(1) + (total ? ' / ' + (total / 1048576).toFixed(1) : '') + ' MB';
+        }
+        out = new Uint8Array(got); let o = 0;
+        for (const c of chunks) { out.set(c, o); o += c.length; }
+      } else {
+        out = new Uint8Array(await resp.arrayBuffer());
+      }
+      return out;
+    }
+    async function autoLoadSample() {
+      if (A.busy) return;
+      const st = $('dcmStatus'), bar = $('dcmProgWrap');
+      let bytes = null, why = '';
+      try {
+        if (navigator.onLine === false) throw new Error('device is offline');
+        bytes = await downloadSample();
+        if (!isZip(bytes)) throw new Error('downloaded file is not a ZIP');
+        try { await idbPut('sample', bytes.buffer.slice(0)); cacheTag(true); } catch (e) { /* caching is best-effort */ }
+      } catch (e) {
+        why = e && e.message ? e.message : String(e);
+        bytes = null;
+        try { const c = await idbGet('sample'); if (c) { bytes = new Uint8Array(c); if (st) st.textContent = 'Offline — using the cached sample (' + why + ').'; } } catch (e2) { /* none */ }
+        if (!bytes) {
+          if (bar) bar.style.display = 'none';
+          if (st) st.textContent = 'Could not download the sample (' + why + '). Connect once and press AUTO-LOAD again to cache it for offline use, or use LOAD ZIP / DCM FILES.';
+          return;
+        }
+      }
+      await dcmIngest([{ name: 'minipacs-sample-brain-mri.zip', data: bytes }]);
+    }
+    const autoBtn = $('dcmAutoBtn');
+    if (autoBtn) autoBtn.addEventListener('click', autoLoadSample);
+    window.__dcmAutoLoad = autoLoadSample;
+
+    // never let a stray drop navigate the browser away from the instrument (it would replace the SVG)
+    window.addEventListener('dragover', function (e) { e.preventDefault(); });
+    window.addEventListener('drop', function (e) {
+      e.preventDefault();
+      if (window.__dcmModeActive === true && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !(e.target && e.target.closest && e.target.closest('#dcmPanel'))) {
+        dcmIngest(Array.prototype.slice.call(e.dataTransfer.files));
+      }
+    });
     // drag & drop on the panel
     const panel = $('dcmPanel');
     if (panel) {
