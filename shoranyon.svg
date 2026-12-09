@@ -1,12 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" height="100%" font-family="ui-monospace,Menlo,Consolas,monospace" style="background:#070b14;user-select:none;touch-action:none">
-<title>Aton Ra anyon instrument — graphene, Hall effect and Bismillah XY scope</title>
-<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons with a single-qubit braid compiler and live consistency checks, plus live X/Y oscilloscope buttons that plot the real stereo audio output, a particle-based graphene honeycomb, a Hall-effect / fractional quantum Hall explorer, a Bismillah binary X/Y oscilloscope, and a data lattice that writes up to 10,000 bits into the carbon bonds and decodes them back from the measured audio.</desc>
+<title>Aton Ra anyon instrument — graphene, Hall effect, Bismillah XY scope + DICOM MRI particle viewer</title>
+<desc>Exact fusion-tree simulation of 3 to 8 Fibonacci anyons with a single-qubit braid compiler and live consistency checks, plus live X/Y oscilloscope buttons that plot the real stereo audio output, a particle-based graphene honeycomb, a Hall-effect / fractional quantum Hall explorer, a Bismillah binary X/Y oscilloscope, and a data lattice that writes up to 10,000 bits into the carbon bonds and decodes them back from the measured audio, and a DICOM MRI viewer that ingests any standard ZIP archive or loose .dcm set (JPEG-LS lossless / near-lossless, RLE, JPEG and uncompressed transfer syntaxes, implicit or explicit VR, multi-frame), orders slices by DICOM geometry and rebuilds them as a 3D particle cloud with variable density and full X/Y/Z rotation.</desc>
 <style>
 .xyr{display:flex;align-items:center;gap:6px;margin:3px 0}
 .xyr span{width:122px;flex:none}
 .xyr input[type=range]{flex:1;min-width:0;accent-color:#7c9cff}
 .xyr input[type=checkbox]{accent-color:#7c9cff;width:15px;height:15px;margin:0}
 .xyr b{width:44px;flex:none;text-align:right;font-weight:normal;color:#e8eefc}
+.dcm-ser{border:1px solid #2a3550;background:#0c1220;margin:3px 0;padding:5px 7px;cursor:pointer;font-size:12px}
+.dcm-ser.on{border-color:#ffd166;background:#141c30}
+.dcm-sermeta{color:#7f8db0;font-size:10.5px;margin-top:2px}
+.dcm-dot{width:10px;height:10px;border-radius:5px;display:inline-block;flex:none}
+.dcm-ih{color:#ffd166;font-size:12px;letter-spacing:1px;margin:6px 0 3px}
+.dcm-kv{display:flex;justify-content:space-between;font-size:12px;color:#c9d4e8}
+.dcm-kv b{color:#7bd88f}
+.dcm-tslist{font-size:11px;color:#4fd1e8;margin:3px 0}
+.dcm-log{font-size:10.5px;color:#7f8db0;max-height:110px;overflow-y:auto;border:1px solid #2a3550;padding:4px}
+.dcm-btn{background:#111a2e;color:#e8eefc;border:1px solid #40527d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;cursor:pointer;padding:5px 10px}
+.dcm-btn.on{color:#ffd166;border-color:#ffd166}
+.dcm-panel.dragover{outline:2px dashed #ffd166;outline-offset:-6px}
+.dcm-xr{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px}
+.dcm-xr span{width:88px;flex:none;color:#c9d4e8}
+.dcm-xr input[type=range]{flex:1;min-width:0;accent-color:#7c9cff}
+.dcm-xr b{width:52px;flex:none;text-align:right;font-weight:normal;color:#e8eefc}
 </style>
 <g id="g"/>
 <foreignObject id="binFO" x="900" y="180" width="500" height="380" style="display:none;pointer-events:none">
@@ -49,6 +65,63 @@
 <div id="xyPk" style="margin-top:3px;color:#7f8db0"></div>
 <div id="xyEnc" style="margin-top:3px;color:#c8ff6e"></div>
 </div>
+</div>
+</foreignObject>
+<foreignObject id="dcmFO" x="40" y="100" width="1520" height="720" style="display:none;pointer-events:none">
+<div xmlns="http://www.w3.org/1999/xhtml" id="dcmPanel" class="dcm-panel" style="width:100%;height:100%;display:flex;flex-direction:column;background:rgba(6,10,20,0.97);border:2px solid #7c9cff;padding:8px;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;color:#c9d4e8;pointer-events:auto;gap:6px">
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="color:#e8eefc;font-size:14px;letter-spacing:2px">DICOM · MRI PARTICLE VIEWER</span>
+<button id="dcmLoadBtn" class="dcm-btn" style="color:#ffd166;border-color:#ffd166">LOAD ZIP / DCM FILES</button>
+<button id="dcmViewSlice" class="dcm-btn on">SLICES</button>
+<button id="dcmViewCloud" class="dcm-btn">PARTICLE CLOUD</button>
+<button id="dcmViewInfo" class="dcm-btn">STRUCTURE</button>
+<span style="flex:1"></span>
+<span id="dcmFps" style="color:#7bd88f;font-size:11px">FPS -</span>
+</div>
+<div id="dcmProgWrap" style="display:none;height:4px;background:#0a0f1c"><div id="dcmProg" style="height:100%;width:0%;background:linear-gradient(90deg,#4fd1e8,#7bd88f)"></div></div>
+<div style="display:flex;gap:8px;flex:1;min-height:0">
+<div style="width:1000px;height:640px;flex:none;position:relative;border:1px solid #40527d;background:#000">
+<canvas id="dcmCanvas" width="1000" height="640" style="position:absolute;left:0;top:0"></canvas>
+<div style="position:absolute;right:8px;bottom:6px;color:#7f8db0;font-size:10px;pointer-events:none">drag: rotate (cloud) / window (slice) · wheel: zoom / slice · dbl-click: auto window</div>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;overflow-y:auto">
+<div>
+<div class="dcm-ih">SERIES</div>
+<div id="dcmSeriesList" style="max-height:168px;overflow-y:auto"></div>
+</div>
+<div id="dcmSliceControls">
+<div class="dcm-ih">SLICE NAVIGATION</div>
+<div class="dcm-xr"><span>Slice</span><input id="dcmSliceSlider" type="range" min="0" max="0" step="1" value="0"/><b id="dcmSliceVal">-/-</b></div>
+<div class="dcm-xr"><span>Window WW</span><input id="dcmWW" type="range" min="1" max="4000" step="1" value="400"/><b id="dcmWWv">400</b></div>
+<div class="dcm-xr"><span>Level WL</span><input id="dcmWL" type="range" min="-2000" max="6000" step="1" value="300"/><b id="dcmWLv">300</b></div>
+<button id="dcmWinAuto" class="dcm-btn" style="margin-top:3px">AUTO WINDOW</button>
+</div>
+<div id="dcmCloudControls" style="display:none">
+<div class="dcm-ih">PARTICLE CLOUD</div>
+<div class="dcm-xr"><span>Density</span><input id="dcmDensity" type="range" min="2000" max="2000000" step="1000" value="400000"/><b id="dcmDensityV">400k</b></div>
+<div class="dcm-xr"><span>Threshold</span><input id="dcmThr" type="range" min="0" max="0.9" step="0.01" value="0.30"/><b id="dcmThrV">0.30</b></div>
+<div class="dcm-xr"><span>Point size</span><input id="dcmPs" type="range" min="1" max="4" step="1" value="1"/><b id="dcmPsV">1</b></div>
+<div class="dcm-xr"><span>Brightness</span><input id="dcmBr" type="range" min="0.2" max="3" step="0.05" value="0.85"/><b id="dcmBrV">0.85</b></div>
+<div class="dcm-xr"><span>Zoom</span><input id="dcmZoom" type="range" min="0.4" max="4" step="0.02" value="1"/><b id="dcmZoomV">1.00×</b></div>
+<div class="dcm-ih" style="margin-top:6px">ROTATION (X · Y · Z)</div>
+<div class="dcm-xr"><span>Rot X</span><input id="dcmRx" type="range" min="-180" max="180" step="1" value="20"/><b id="dcmRxV">20°</b></div>
+<div class="dcm-xr"><span>Rot Y</span><input id="dcmRy" type="range" min="-180" max="180" step="1" value="32"/><b id="dcmRyV">32°</b></div>
+<div class="dcm-xr"><span>Rot Z</span><input id="dcmRz" type="range" min="-180" max="180" step="1" value="0"/><b id="dcmRzV">0°</b></div>
+<div class="dcm-ih" style="margin-top:6px">AUTO-SPIN</div>
+<div class="dcm-xr"><span>Spin X</span><input id="dcmSx" type="range" min="-100" max="100" step="1" value="0"/><b id="dcmSxV">0°</b></div>
+<div class="dcm-xr"><span>Spin Y</span><input id="dcmSy" type="range" min="-100" max="100" step="1" value="30"/><b id="dcmSyV">30°</b></div>
+<div class="dcm-xr"><span>Spin Z</span><input id="dcmSz" type="range" min="-100" max="100" step="1" value="0"/><b id="dcmSzV">0°</b></div>
+<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+<button id="dcmSpinBtn" class="dcm-btn">SPIN: ON</button>
+<button id="dcmColorMode" class="dcm-btn">COLOUR: SERIES</button>
+<button id="dcmResetView" class="dcm-btn">RESET VIEW</button>
+</div>
+<div id="dcmCloudInfo" style="color:#7bd88f;font-size:11px;margin-top:4px"></div>
+</div>
+<div id="dcmInfoBody" style="flex:1;min-height:80px;overflow-y:auto"></div>
+</div>
+</div>
+<div id="dcmStatus" style="color:#c9d4e8;font-size:12px">Drop a DICOM ZIP (any folder structure) or .dcm files onto this panel — JPEG-LS lossless/near-lossless, RLE, JPEG and uncompressed transfer syntaxes decode fully in-browser, offline. Slices are ordered by DICOM geometry (ImagePositionPatient → SliceLocation → InstanceNumber).</div>
 </div>
 </foreignObject>
 <script><![CDATA[
@@ -739,11 +812,15 @@ return s;
 // =============== DRAW ===============
 function drawCore(){
 let head=T(40,40,'Aton Ra anyon instrument — graphene + Hall + Bismillah XY scope','#e8eefc',20);
-const MODES=['Anyons','Shor curve','Polygons','Bismillah','Graphene','Hall-Shor'];
-MODES.forEach((l,k)=>head+=btn(820+k*128,12,120,l,'m'+k,mode===k));
+const MODES=['Anyons','Shor curve','Polygons','Bismillah','Graphene','Hall-Shor','DICOM'];
+MODES.forEach((l,k)=>head+=btn(748+k*117,12,110,l,'m'+k,mode===k));
 head+=btn(1450,50,140,AUDIO.on?'AUDIO ON':'AUDIO OFF','audio',AUDIO.on);
 const fo=document.getElementById('binFO');
 if(fo)fo.style.display=(mode===3||(mode===4&&GPH_ENC))?'block':'none';
+const dfo=document.getElementById('dcmFO');
+if(dfo)dfo.style.display=(mode===6)?'block':'none';
+window.__dcmModeActive=(mode===6);
+if(mode===6){G.innerHTML=head+T(40,845,'DICOM MRI — load a ZIP (any folder structure) or loose .dcm files, then explore slices and the 3D particle cloud.','#7f8db0',14)+T(40,868,'Compression: JPEG-LS lossless / near-lossless · RLE · JPEG · uncompressed · implicit or explicit VR · multi-frame.','#7f8db0',13);return}
 if(mode===3){G.innerHTML=head+binScopeView()+btn(40,820,150,'Detail: —','none')+btn(200,820,150,AUDIO.on?'Audio: live':'Audio: muted','audio',AUDIO.on);return}
 if(mode===4){
 if(GPH_ENC){
@@ -1076,7 +1153,7 @@ if(b)act(b.getAttribute('data-a'));
 else drag=e.clientX;
 });
 addEventListener('pointermove',e=>{if(drag!==null){yaw+=(e.clientX-drag)*.008;drag=e.clientX;
-if(!(mode===4&&GPH_ENC))draw()}});
+if(!(mode===4&&GPH_ENC)&&mode!==6)draw()}});
 addEventListener('pointerup',()=>drag=null);
 addEventListener('pointercancel',()=>drag=null);
 addEventListener('keydown',e=>{if(mode>=3)return;const m=e.code.match(/^Digit([1-7])$/);
@@ -1084,7 +1161,7 @@ if(m&&+m[1]<n&&!e.ctrlKey&&!e.metaKey)act('g'+(e.shiftKey?'-':'')+m[1]);else if(
 (function tick(){
 i++;
 if(spin&&drag===null)yaw+=.006;
-if(spin||mode>=3){
+if(mode!==6&&(spin||mode>=3)){
 // in encode mode the lattice is static and cached: skip the expensive redraw
 if(!(mode===4&&GPH_ENC&&!encDirty))draw();
 }
@@ -1093,5 +1170,2616 @@ requestAnimationFrame(tick);
 initBinOverlay();
 initXYScope();
 draw();
+]]></script>
+<script><![CDATA[
+// ================= DICOM ENGINE (self-contained, no network) =================
+// ============================================================================
+// jpegls.js — Pure-JavaScript JPEG-LS (ITU-T T.87 / ISO/IEC 14495-1) decoder.
+// Faithful port of the CharLS reference decoder algorithms: context modeling
+// (365 regular contexts + 2 run contexts), limited Golomb-Rice decoding with
+// bias correction, run mode with run interruption, restart markers (DRI/RSTm),
+// LSE preset coding parameters and mapping tables, 1-4 components with all
+// interleave modes (ILV_NONE / ILV_LINE / ILV_SAMPLE). Browser + Node.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  // J[0..31] from ISO/IEC 14495-1, A.2.1 (initialisation step 3)
+  const J = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 6, 6,
+    7, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+
+  const MAX_K = 16;          // implementation limit (CharLS)
+  const DEFAULT_RESET = 64;  // ISO/IEC 14495-1 table C.2
+
+  function log2Ceiling(n) {
+    let x = 0;
+    while (n > (1 << x)) x++;
+    return x;
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // Default thresholds, ISO/IEC 14495-1 C.2.4.1.1.1 (table C.3 adaptation)
+  function computeDefaultThresholds(maxval, near) {
+    let t1, t2, t3;
+    if (maxval >= 128) {
+      const factor = Math.floor((Math.min(maxval, 4095) + 128) / 256);
+      t1 = clamp(factor * (3 - 2) + 2 + 3 * near, near + 1, maxval);
+      t2 = clamp(factor * (7 - 3) + 3 + 5 * near, t1, maxval);
+      t3 = clamp(factor * (21 - 4) + 4 + 7 * near, t2, maxval);
+    } else {
+      const factor = Math.floor(256 / (maxval + 1));
+      t1 = clamp(Math.max(2, Math.floor(3 / factor) + 3 * near), near + 1, maxval);
+      t2 = clamp(Math.max(3, Math.floor(7 / factor) + 5 * near), t1, maxval);
+      t3 = clamp(Math.max(4, Math.floor(21 / factor) + 7 * near), t2, maxval);
+    }
+    return { t1: t1, t2: t2, t3: t3, reset: DEFAULT_RESET };
+  }
+
+  function quantizeGradient(di, t1, t2, t3, near) {
+    if (di <= -t3) return -4;
+    if (di <= -t2) return -3;
+    if (di <= -t1) return -2;
+    if (di < -near) return -1;
+    if (di <= near) return 0;
+    if (di < t1) return 1;
+    if (di < t2) return 2;
+    if (di < t3) return 3;
+    return 4;
+  }
+
+  // ---- bit reader with JPEG-LS 0xFF bit-stuffing ---------------------------
+  // Cache layout: valid bits occupy the top of a 32-bit window, consumed
+  // MSB-first. A 0xFF byte pushes 8 bits and flags a pending "stuffed"
+  // continuation: the next byte contributes its low 7 bits (its MSB is the
+  // stuffing 0-bit, skipped per ISO/IEC 14495-1 A.1).
+  function BitReader(data, start, end) {
+    this.data = data;
+    this.pos = start;
+    this.end = end;
+    this.cache = 0;
+    this.valid = 0;
+    this.pending = false; // a 0xFF was pushed; its stuffed partner is next
+    this.marker = false;  // true once a real marker was hit
+  }
+
+  BitReader.prototype.fill = function () {
+    for (;;) {
+      if (this.pending) {
+        if (this.valid > 25) return;
+        if (this.pos >= this.end) throw new Error('JPEG-LS: truncated stuffed byte');
+        const s = this.data[this.pos++];
+        if (s >= 0x80) throw new Error('JPEG-LS: invalid stuffed byte');
+        this.cache = (this.cache | ((s & 0x7F) << (25 - this.valid))) >>> 0;
+        this.valid += 7;
+        this.pending = false;
+        continue;
+      }
+      if (this.valid > 24) return;
+      if (this.marker || this.pos >= this.end) {
+        if (this.valid <= 0) throw new Error('JPEG-LS: bit stream exhausted');
+        return;
+      }
+      const b = this.data[this.pos];
+      if (b === 0xFF) {
+        const n = this.pos + 1 < this.end ? this.data[this.pos + 1] : 0x80;
+        if ((n & 0x80) !== 0) {
+          this.marker = true; // real marker — entropy data ends here
+          if (this.valid <= 0) throw new Error('JPEG-LS: bit stream exhausted at marker');
+          return;
+        }
+        this.cache = (this.cache | (0xFF << (24 - this.valid))) >>> 0;
+        this.valid += 8;
+        this.pos += 1; // consume 0xFF only; the stuffed byte is read next
+        this.pending = true;
+        continue;
+      }
+      this.cache = (this.cache | (b << (24 - this.valid))) >>> 0;
+      this.valid += 8;
+      this.pos++;
+    }
+  };
+
+  BitReader.prototype.bit = function () {
+    if (this.valid <= 0) this.fill();
+    if (this.valid <= 0) throw new Error('JPEG-LS: bit stream exhausted');
+    const b = (this.cache >>> 31) & 1;
+    this.cache = (this.cache << 1) >>> 0;
+    this.valid--;
+    return b;
+  };
+
+  BitReader.prototype.bits = function (n) {
+    if (n === 0) return 0;
+    if (this.valid < n) this.fill();
+    if (this.valid < n) throw new Error('JPEG-LS: not enough bits');
+    const v = (this.cache >>> (32 - n)) >>> 0;
+    this.cache = (this.cache << n) >>> 0;
+    this.valid -= n;
+    return v;
+  };
+
+  BitReader.prototype.unary = function () {
+    if (this.valid < 16) this.fill();
+    let count = 0;
+    for (;;) {
+      while (this.valid > 0) {
+        const top = (this.cache >>> 31) & 1;
+        this.cache = (this.cache << 1) >>> 0;
+        this.valid--;
+        if (top) return count;
+        count++;
+      }
+      this.fill();
+    }
+  };
+
+  // ---- golomb / mapped error values ----------------------------------------
+  function decodeMapped(br, k, limit, qbpp) {
+    const unary = br.unary();
+    if (unary < limit - qbpp - 1) {
+      return k === 0 ? unary : (unary << k) + br.bits(k);
+    }
+    return br.bits(qbpp) + 1;
+  }
+
+  function unmapError(mErr) {
+    const s = (mErr << 31) >> 31; // 0 or -1 (sign from LSB)
+    return (s ^ (mErr >> 1)) | 0;
+  }
+
+  // ---- scan decoder ---------------------------------------------------------
+  // Decodes one scan. planeBuffers: one Uint16Array(width*height) per scan
+  // component. Returns the byte offset where the scan ended (a marker).
+  function decodeScan(data, info, scan, planeBuffers) {
+    const width = info.width, height = info.height;
+    const near = scan.near, ilv = scan.ilv;
+    const maxval = info.hasPreset ? info.maxval : (1 << info.bitsPerSample) - 1;
+    let t1 = info.t1, t2 = info.t2, t3 = info.t3, reset = info.reset;
+    if (!info.hasPreset) {
+      const def = computeDefaultThresholds(maxval, near);
+      t1 = def.t1; t2 = def.t2; t3 = def.t3; reset = def.reset;
+    }
+    const range = Math.floor((maxval + 2 * near) / (2 * near + 1)) + 1;
+    const qbpp = log2Ceiling(range);
+    const bpp = log2Ceiling(maxval);
+    const limit = 2 * (bpp + Math.max(8, bpp));
+    const deq = 2 * near + 1;
+
+    // quantization LUT for gradients in [-2*maxval, 2*maxval]
+    const lutRange = 2 * maxval + 1;
+    const quantLut = new Int8Array(lutRange);
+    for (let i = 0; i < lutRange; i++) {
+      quantLut[i] = quantizeGradient(i - maxval, t1, t2, t3, near);
+    }
+    function quant(d) {
+      const idx = d + maxval;
+      if (idx < 0) return -4;
+      if (idx >= lutRange) return 4;
+      return quantLut[idx];
+    }
+
+    const aInit = Math.max(2, Math.floor((range + 32) / 64));
+    const comps = scan.components.length;
+    const stride = width + 2;
+
+    // per component line buffers (two halves, parity swapped)
+    const bufA = [], bufB = [];
+    for (let c = 0; c < comps; c++) {
+      bufA.push(new Int32Array(stride));
+      bufB.push(new Int32Array(stride));
+    }
+
+    const A = new Int32Array(365), B = new Int32Array(365),
+      C = new Int32Array(365), N = new Int32Array(365);
+    const runA = new Int32Array(2), runN = new Int32Array(2),
+      runNn = new Int32Array(2);
+    const runIndex = new Int32Array(comps);
+
+    function initContexts() {
+      for (let i = 0; i < 365; i++) { A[i] = aInit; B[i] = 0; C[i] = 0; N[i] = 1; }
+      runA[0] = aInit; runN[0] = 1; runNn[0] = 0;
+      runA[1] = aInit; runN[1] = 1; runNn[1] = 0;
+      for (let c = 0; c < comps; c++) runIndex[c] = 0;
+    }
+    initContexts();
+
+    const br = new BitReader(data, scan.dataStart, info.eoi);
+    const restartInterval = info.restartInterval;
+    let rstCounter = 0;
+
+    function processRestart() {
+      // move to the byte boundary after the last consumed byte
+      let p = br.pos;
+      if (!br.marker && br.valid > 0 && (br.valid & 7) !== 0) p++;
+      br.valid = 0; br.cache = 0; br.pending = false; br.marker = false;
+      br.pos = p;
+      const expect = 0xD0 + rstCounter;
+      let found = false;
+      while (br.pos + 1 < br.end) {
+        if (br.data[br.pos] !== 0xFF) { br.pos++; continue; }
+        const m2 = br.data[br.pos + 1];
+        if (m2 === 0xFF) { br.pos++; continue; } // fill bytes
+        if (m2 === expect) { br.pos += 2; found = true; break; }
+        throw new Error('JPEG-LS: restart marker mismatch (want FF ' +
+          expect.toString(16) + ', got FF ' + m2.toString(16) + ')');
+      }
+      if (!found) throw new Error('JPEG-LS: restart marker not found');
+      rstCounter = (rstCounter + 1) & 7;
+      initContexts();
+      for (let c = 0; c < comps; c++) { bufA[c].fill(0); bufB[c].fill(0); }
+    }
+
+    function predictedValue(ra, rb, rc) {
+      const sign = (rb - ra) < 0 ? -1 : 0;
+      if ((sign ^ (rc - ra)) < 0) return rb;
+      if ((sign ^ (rb - rc)) < 0) return ra;
+      return ra + rb - rc;
+    }
+
+    function correctPrediction(p) {
+      if ((p & maxval) === p) return p;
+      return (~(p >> 31)) & maxval;
+    }
+
+    // reconstruction with wrap (A.7 / default_traits.fix_reconstructed_value)
+    function reconstruct(base, e) {
+      let v = base + e * deq;
+      if (v < -near) v += range * deq;
+      else if (v > maxval + near) v -= range * deq;
+      return correctPrediction(v);
+    }
+
+    function updateRegular(ctx, errval) {
+      A[ctx] += errval < 0 ? -errval : errval;
+      B[ctx] += errval * deq;
+      if (N[ctx] === reset) { A[ctx] >>= 1; B[ctx] >>= 1; N[ctx] >>= 1; }
+      N[ctx]++;
+      if (B[ctx] + N[ctx] <= 0) {
+        B[ctx] += N[ctx];
+        if (B[ctx] <= -N[ctx]) B[ctx] = -N[ctx] + 1;
+        if (C[ctx] > -128) C[ctx]--;
+      } else if (B[ctx] > 0) {
+        B[ctx] -= N[ctx];
+        if (B[ctx] > 0) B[ctx] = 0;
+        if (C[ctx] < 127) C[ctx]++;
+      }
+    }
+
+    function decodeRegular(qs, ra, rb, rc) {
+      const sign = qs < 0 ? -1 : 0;
+      const ctx = (sign ^ qs) - sign;
+      const px = predictedValue(ra, rb, rc);
+      const corrected = correctPrediction(px + ((sign ^ C[ctx]) - sign));
+      let k = 0;
+      while ((N[ctx] << k) < A[ctx] && k < MAX_K) k++;
+      let errval = unmapError(decodeMapped(br, k, limit, qbpp));
+      // error correction (A.12) applies only when (k | NEAR) == 0, i.e. lossless k==0
+      if (k === 0 && near === 0) {
+        errval = errval ^ (((2 * B[ctx] + N[ctx] - 1) < 0) ? -1 : 0);
+      }
+      updateRegular(ctx, errval);
+      const e = (sign ^ errval) - sign;
+      return reconstruct(corrected, e);
+    }
+
+    // run interruption: decodes its own error per component via ctx0 or ctx1
+    function runInterruptionError(ctxId, glimit) {
+      let k = 0, nTest = runN[ctxId];
+      const temp = runA[ctxId] + ((runN[ctxId] >> 1) * ctxId);
+      while (nTest < temp) { nTest <<= 1; k++; }
+      const eMapped = decodeMapped(br, k, glimit, qbpp);
+      const temp2 = eMapped + ctxId;
+      const map = (temp2 & 1) === 1;
+      const absErr = (temp2 + (map ? 1 : 0)) >> 1;
+      const neg = (k !== 0 || (2 * runNn[ctxId] >= runN[ctxId])) === map;
+      const errval = neg ? -absErr : absErr;
+      if (errval < 0) runNn[ctxId]++;
+      runA[ctxId] += (eMapped + 1 - ctxId) >> 1;
+      if (runN[ctxId] === reset) {
+        runA[ctxId] >>= 1; runN[ctxId] >>= 1; runNn[ctxId] >>= 1;
+      }
+      runN[ctxId]++;
+      return errval;
+    }
+
+    // run mode for a group of components at position x (1-based) in cur rows.
+    // rav: per-comp Ra. Returns pixels consumed (including interruption).
+    function decodeRunMode(x, rav, prevs, curs) {
+      const remaining = width - (x - 1);
+      let ri = runIndex[0];
+      let index = 0;
+      for (;;) {
+        if (!br.bit()) break;
+        const cnt = Math.min(1 << J[ri], remaining - index);
+        index += cnt;
+        if (cnt === (1 << J[ri]) && ri < 31) ri++;
+        if (index === remaining) break;
+      }
+      if (index !== remaining && J[ri] > 0) index += br.bits(J[ri]);
+      if (index > remaining) throw new Error('JPEG-LS: run overflow');
+      for (let c = 0; c < comps; c++) {
+        const cur = curs[c];
+        for (let i = 0; i < index; i++) cur[x + i] = rav[c];
+      }
+      let consumed = index;
+      if (index !== remaining) {
+        const glimit = limit - J[ri] - 1;
+        if (comps === 1) {
+          const ra = rav[0], rb = prevs[0][x + index];
+          if (Math.abs(ra - rb) <= near) {
+            const e = runInterruptionError(1, glimit);
+            curs[0][x + index] = reconstruct(ra, e);
+          } else {
+            const e = runInterruptionError(0, glimit);
+            const sgn = rb > ra ? 1 : -1;
+            curs[0][x + index] = reconstruct(rb, e * sgn);
+          }
+        } else {
+          for (let c = 0; c < comps; c++) {
+            const ra = rav[c], rb = prevs[c][x + index];
+            const e = runInterruptionError(0, glimit);
+            const sgn = rb > ra ? 1 : -1;
+            curs[c][x + index] = reconstruct(rb, e * sgn);
+          }
+        }
+        if (ri > 0) ri--;
+        consumed = index + 1;
+      }
+      runIndex[0] = ri;
+      return consumed;
+    }
+
+    // decode one line (1-based indexes) for every component of the scan
+    function decodeLineGroup(curs, prevs) {
+      for (let c = 0; c < comps; c++) {
+        prevs[c][width + 1] = prevs[c][width];
+        curs[c][0] = prevs[c][1];
+      }
+      if (ilv === 2 && comps > 1) {
+        // ---- ILV_SAMPLE: per pixel, all components ----
+        for (let x = 1; x <= width; x++) {
+          let allFlat = true;
+          for (let c = 0; c < comps; c++) {
+            const prev = prevs[c], cur = curs[c];
+            const ra = cur[x - 1], rb = prev[x], rc = prev[x - 1], rd = prev[x + 1];
+            if (quant(rd - rb) !== 0 || quant(rb - rc) !== 0 || quant(rc - ra) !== 0) {
+              allFlat = false;
+              break;
+            }
+          }
+          if (allFlat) {
+            const rav = [];
+            for (let c = 0; c < comps; c++) rav.push(curs[c][x - 1]);
+            x += decodeRunMode(x, rav, prevs, curs) - 1;
+            continue;
+          }
+          for (let c = 0; c < comps; c++) {
+            const prev = prevs[c], cur = curs[c];
+            const ra = cur[x - 1], rb = prev[x], rc = prev[x - 1], rd = prev[x + 1];
+            const qs = (quant(rd - rb) * 9 + quant(rb - rc)) * 9 + quant(rc - ra);
+            cur[x] = decodeRegular(qs, ra, rb, rc);
+          }
+        }
+        return;
+      }
+      // ---- ILV_NONE / ILV_LINE: independent line per component ----
+      for (let c = 0; c < comps; c++) {
+        const prev = prevs[c], cur = curs[c];
+        for (let x = 1; x <= width; x++) {
+          const ra = cur[x - 1], rb = prev[x], rc = prev[x - 1], rd = prev[x + 1];
+          const q1 = quant(rd - rb), q2 = quant(rb - rc), q3 = quant(rc - ra);
+          if (q1 === 0 && q2 === 0 && q3 === 0) {
+            // temporarily adopt this component's run index
+            runIndex[0] = runIndex[c];
+            const rav = [ra], prevs1 = [prev], curs1 = [cur];
+            const consumed = decodeRunMode(x, rav, prevs1, curs1);
+            runIndex[c] = runIndex[0];
+            x += consumed - 1;
+            continue;
+          }
+          const qs = (q1 * 9 + q2) * 9 + q3;
+          cur[x] = decodeRegular(qs, ra, rb, rc);
+        }
+      }
+    }
+
+    function emitRow(outRow, curs) {
+      for (let c = 0; c < comps; c++) {
+        const plane = planeBuffers[c];
+        const src = curs[c];
+        const o = outRow * width;
+        for (let x = 0; x < width; x++) plane[o + x] = src[x + 1];
+      }
+    }
+
+    let line = 0;
+    let outRow = 0;
+    for (; line < height;) {
+      const linesInInterval = restartInterval > 0
+        ? Math.min(height - line, restartInterval)
+        : height - line;
+      for (let m = 0; m < linesInInterval; m++, line++, outRow++) {
+        const prevs = (line & 1) === 0 ? bufA : bufB;
+        const curs = (line & 1) === 0 ? bufB : bufA;
+        decodeLineGroup(curs, prevs);
+        emitRow(outRow, curs);
+      }
+      if (line >= height) break;
+      processRestart();
+    }
+    return br.pos;
+  }
+
+  // ---- marker parsing --------------------------------------------------------
+  function parseSosAt(data, pos) {
+    const len = (data[pos + 2] << 8) | data[pos + 3];
+    const seg = pos + 4;
+    const ns = data[seg];
+    const comps = [];
+    for (let i = 0; i < ns; i++) {
+      comps.push({ id: data[seg + 1 + i * 2], table: data[seg + 2 + i * 2] });
+    }
+    const near = data[seg + 1 + ns * 2];
+    const ilv = data[seg + 2 + ns * 2];
+    if ((data[seg + 3 + ns * 2] & 0x0F) !== 0) {
+      throw new Error('JPEG-LS: point transform not supported');
+    }
+    return { components: comps, near: near, ilv: ilv, dataStart: seg + len - 2, next: seg + len - 2 };
+  }
+
+  function parseMarkers(data) {
+    const n = data.length;
+    if (n < 4 || data[0] !== 0xFF || data[1] !== 0xD8) {
+      throw new Error('JPEG-LS: missing SOI');
+    }
+    let pos = 2;
+    const info = {
+      bitsPerSample: 8, width: 0, height: 0, components: 0, componentIds: [],
+      near: 0, ilv: 0, maxval: 0, t1: 0, t2: 0, t3: 0, reset: DEFAULT_RESET,
+      hasPreset: false, mappingTables: {}, restartInterval: 0,
+      firstScan: null, eoi: n
+    };
+    while (pos + 1 < n) {
+      if (data[pos] !== 0xFF) { pos++; continue; }
+      const m = data[pos + 1];
+      if (m === 0xFF || m === 0x00) { pos++; continue; }
+      if (m === 0xD8) { pos += 2; continue; }
+      if (m === 0xD9) { info.eoi = pos; break; }
+      if (pos + 4 > n) break;
+      const len = (data[pos + 2] << 8) | data[pos + 3];
+      const seg = pos + 4;
+      if (m === 0xF7) { // SOF55
+        info.bitsPerSample = data[seg];
+        info.height = (data[seg + 1] << 8) | data[seg + 2];
+        info.width = (data[seg + 3] << 8) | data[seg + 4];
+        info.components = data[seg + 5];
+        for (let i = 0; i < info.components; i++) {
+          const hv = data[seg + 7 + i * 3];
+          if (hv !== 0x11) throw new Error('JPEG-LS: unsupported sampling ' + hv);
+          info.componentIds.push(data[seg + 6 + i * 3]);
+        }
+        if (info.bitsPerSample < 2 || info.bitsPerSample > 16) {
+          throw new Error('JPEG-LS: bad bit depth ' + info.bitsPerSample);
+        }
+        pos = seg + len - 2;
+      } else if (m === 0xF8) { // LSE
+        const type = data[seg];
+        if (type === 1 && len >= 13) {
+          info.maxval = (data[seg + 1] << 8) | data[seg + 2];
+          info.t1 = (data[seg + 3] << 8) | data[seg + 4];
+          info.t2 = (data[seg + 5] << 8) | data[seg + 6];
+          info.t3 = (data[seg + 7] << 8) | data[seg + 8];
+          info.reset = (data[seg + 9] << 8) | data[seg + 10];
+          info.hasPreset = true;
+        } else if (type === 2 || type === 3) {
+          const tableId = data[seg + 1];
+          const entrySize = data[seg + 2];
+          let table = info.mappingTables[tableId];
+          if (!table || type === 2) {
+            table = { entrySize: entrySize, data: [] };
+            info.mappingTables[tableId] = table;
+          }
+          for (let o = seg + 3; o + entrySize <= seg + len - 2; o += entrySize) {
+            table.data.push(entrySize === 1 ? data[o] : (data[o] << 8) | data[o + 1]);
+          }
+        }
+        pos = seg + len - 2;
+      } else if (m === 0xDD) { // DRI
+        info.restartInterval = (data[seg] << 8) | data[seg + 1];
+        pos = seg + len - 2;
+      } else if (m === 0xDA) { // SOS
+        info.firstScan = parseSosAt(data, pos);
+        info.near = info.firstScan.near;
+        info.ilv = info.firstScan.ilv;
+        break;
+      } else {
+        // APPn / COM / DQT / other: skip
+        pos = seg + len - 2;
+      }
+    }
+    if (info.width === 0 || info.height === 0 || !info.firstScan) {
+      throw new Error('JPEG-LS: no SOF55/SOS found');
+    }
+    return info;
+  }
+
+  function decodeJpegLS(data) {
+    const info = parseMarkers(data);
+    const width = info.width, height = info.height, comps = info.components;
+    const planes = [];
+    for (let c = 0; c < comps; c++) planes.push(new Uint16Array(width * height));
+    let ilv = info.firstScan.ilv;
+
+    if (comps === 1) {
+      decodeScan(data, info, info.firstScan, planes);
+    } else if (ilv === 0) {
+      // ILV_NONE with several components: one SOS per component, back to back
+      let cursor = info.firstScan.dataStart;
+      decodeScan(data, info, info.firstScan, planes);
+      for (let c = 1; c < comps; c++) {
+        // find next SOS from where the previous scan stopped
+        let sosPos = -1;
+        for (let p = cursor; p + 1 < info.eoi; p++) {
+          if (data[p] === 0xFF && data[p + 1] === 0xDA) { sosPos = p; break; }
+        }
+        if (sosPos < 0) throw new Error('JPEG-LS: missing SOS for component ' + c);
+        const scan = parseSosAt(data, sosPos);
+        // map scan component id to plane index via SOF component ids
+        const id = scan.components[0].id;
+        let planeIdx = info.componentIds.indexOf(id);
+        if (planeIdx < 0) planeIdx = c;
+        decodeScan(data, info, scan, [planes[planeIdx]]);
+        cursor = scan.dataStart;
+      }
+    } else {
+      decodeScan(data, info, info.firstScan, planes);
+    }
+
+    return {
+      width: width, height: height, bitsPerSample: info.bitsPerSample,
+      componentCount: comps, nearLossless: info.near,
+      hasPreset: info.hasPreset, maxval: info.hasPreset ? info.maxval : null,
+      planes: planes
+    };
+  }
+
+  const api = { decodeJpegLS: decodeJpegLS, parseMarkers: parseMarkers };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (global) global.JpegLS = api;
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
+
+// ============================================================================
+// dicom.js — Self-contained DICOM ingest engine (no external dependencies).
+//   * ZIP reader: stored + deflate (native DecompressionStream with a pure-JS
+//     tinflate fallback), Zip64 aware, works offline.
+//   * DICOM Part 10 parser: implicit/explicit VR, little/big endian, deflated
+//     datasets, undefined-length sequences, encapsulated pixel data (fragments
+//     + basic offset table), multi-frame.
+//   * Pixel codecs: native 8/16/32-bit, RLE lossless, JPEG-LS lossless and
+//     near-lossless (pure JS), JPEG baseline via browser decoder.
+//   * Series grouping by SeriesInstanceUID and geometric slice ordering.
+// Works in browser and Node.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  // ------------------------------------------------------------------
+  // Tiny inflate (RFC 1951 raw deflate) — fallback when the native
+  // DecompressionStream is unavailable. Puff-style, correctness first.
+  // ------------------------------------------------------------------
+  function tinflate(src, srcStart, srcEnd, expectedSize) {
+    srcStart = srcStart || 0;
+    srcEnd = srcEnd === undefined ? src.length : srcEnd;
+    let pos = srcStart, bitbuf = 0, bitcnt = 0;
+    const out = expectedSize ? new Uint8Array(expectedSize) : new Uint8Array(1 << 18);
+    let outLen = 0;
+    const err = (m) => { throw new Error('inflate: ' + m); };
+
+    function bits(need) {
+      let val = bitbuf;
+      while (bitcnt < need) {
+        if (pos >= srcEnd) err('out of input');
+        val |= src[pos++] << bitcnt;
+        bitcnt += 8;
+      }
+      bitbuf = val >> need;
+      bitcnt -= need;
+      return val & ((1 << need) - 1);
+    }
+    function encode(sym, len) {
+      bitbuf |= sym << bitcnt;
+      bitcnt += len;
+    }
+
+    // Huffman decoding tables
+    function buildTable(lengths, table, left) {
+      // lengths: code lengths per symbol; table: Int32Array pairs [sym<<4|len]
+      let offs = new Int32Array(16), cnt = new Int32Array(16);
+      for (let i = 0; i < lengths.length; i++) cnt[lengths[i]]++;
+      if (cnt[0] === lengths.length) return 0; // no codes
+      // check for over-subscribed or incomplete set
+      let leftv = 1;
+      for (let l = 1; l <= 15; l++) {
+        leftv <<= 1;
+        leftv -= cnt[l];
+        if (leftv < 0) return leftv;
+      }
+      offs[1] = 0;
+      for (let l = 1; l < 15; l++) offs[l + 1] = offs[l] + cnt[l];
+      for (let sym = 0; sym < lengths.length; sym++) {
+        if (lengths[sym] !== 0) table[offs[lengths[sym]]++] = sym;
+      }
+      return leftv;
+    }
+
+    function decode(table, lengths, maxLen, huffman) {
+      let code = 0, first = 0, index = 0;
+      for (let l = 1; l <= maxLen; l++) {
+        code |= bits(1);
+        const count = huffman.count[l];
+        if (code - first < count) return table[index + (code - first)];
+        index += count;
+        first += count;
+        first <<= 1;
+        code <<= 1;
+      }
+      err('bad code');
+      return -1;
+    }
+
+    // simplified huffman state
+    function makeHuff(lengths, maxLen) {
+      const maxSym = lengths.length;
+      const count = new Int32Array(maxLen + 1);
+      for (let s = 0; s < maxSym; s++) count[lengths[s]]++;
+      // sort symbols by length then value
+      const syms = [];
+      for (let l = 1; l <= maxLen; l++) {
+        for (let s = 0; s < maxSym; s++) if (lengths[s] === l) syms.push(s);
+      }
+      return { count, syms, lengths, maxLen };
+    }
+
+    function decodeSym(h) {
+      let code = 0, first = 0, index = 0;
+      for (let l = 1; l <= h.maxLen; l++) {
+        code |= bits(1);
+        const count = h.count[l];
+        if (code - first < count) return h.syms[index + (code - first)];
+        index += count;
+        first += count;
+        first <<= 1;
+        code <<= 1;
+      }
+      err('bad huffman code');
+      return -1;
+    }
+
+    const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    const LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+
+    function ensureCap(need) {
+      if (need <= out.length) return;
+      let cap = out.length;
+      while (cap < need) cap *= 2;
+      const bigger = new Uint8Array(cap);
+      bigger.set(out.subarray(0, outLen));
+      out.buffer.constructor === ArrayBuffer; // no-op
+      out.set ? null : 0;
+      biggerCopyTo(out, bigger);
+    }
+    function biggerCopyTo(from, to) { to.set(from.subarray(0, outLen)); outArr = to; }
+    let outArr = out;
+
+    function putByte(b) {
+      if (outLen >= outArr.length) {
+        let cap = outArr.length * 2;
+        const bigger = new Uint8Array(cap);
+        bigger.set(outArr.subarray(0, outLen));
+        outArr = bigger;
+      }
+      outArr[outLen++] = b;
+    }
+    function copyFrom(dist, len) {
+      const need = outLen + len;
+      if (need > outArr.length) {
+        let cap = outArr.length;
+        while (cap < need) cap *= 2;
+        const bigger = new Uint8Array(cap);
+        bigger.set(outArr.subarray(0, outLen));
+        outArr = bigger;
+      }
+      let fromIdx = outLen - dist;
+      if (fromIdx < 0) err('distance too far');
+      for (let i = 0; i < len; i++) outArr[outLen++] = outArr[fromIdx++];
+    }
+
+    const fixedLit = makeHuff((() => {
+      const l = new Uint8Array(288);
+      for (let i = 0; i < 144; i++) l[i] = 8;
+      for (let i = 144; i < 256; i++) l[i] = 9;
+      for (let i = 256; i < 280; i++) l[i] = 7;
+      for (let i = 280; i < 288; i++) l[i] = 8;
+      return l;
+    })(), 9);
+    const fixedDist = makeHuff(new Uint8Array(30).fill(5), 5);
+
+    for (;;) {
+      const last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        // stored block
+        bitbuf = 0; bitcnt = 0; // discard bits to byte boundary
+        if (pos + 4 > srcEnd) err('stored block header overflow');
+        const len = src[pos] | (src[pos + 1] << 8);
+        const nlen = src[pos + 2] | (src[pos + 3] << 8);
+        pos += 4;
+        if ((len ^ 0xFFFF) !== nlen) err('stored block length mismatch');
+        if (pos + len > srcEnd) err('stored block data overflow');
+        for (let i = 0; i < len; i++) putByte(src[pos + i]);
+        pos += len;
+      } else if (type === 1 || type === 2) {
+        let litH, distH;
+        if (type === 1) {
+          litH = fixedLit; distH = fixedDist;
+        } else {
+          const hlit = bits(5) + 257;
+          const hdist = bits(5) + 1;
+          const hclen = bits(4) + 4;
+          const order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          const clLens = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) clLens[order[i]] = bits(3);
+          const clH = makeHuff(clLens, 7);
+          const lens = new Uint8Array(hlit + hdist);
+          let i = 0;
+          while (i < hlit + hdist) {
+            const sym = decodeSym(clH);
+            if (sym < 16) { lens[i++] = sym; continue; }
+            let rep, val;
+            if (sym === 16) { val = lens[i - 1]; rep = 3 + bits(2); }
+            else if (sym === 17) { val = 0; rep = 3 + bits(3); }
+            else { val = 0; rep = 11 + bits(7); }
+            while (rep-- > 0 && i < hlit + hdist) lens[i++] = val;
+          }
+          litH = makeHuff(lens.subarray(0, hlit), 15);
+          distH = makeHuff(lens.subarray(hlit), 15);
+        }
+        for (;;) {
+          const sym = decodeSym(litH);
+          if (sym < 256) putByte(sym);
+          else if (sym === 256) break;
+          else {
+            const li = sym - 257;
+            if (li >= LEN_BASE.length) err('bad length symbol');
+            const len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+            const dsym = decodeSym(distH);
+            if (dsym >= DIST_BASE.length) err('bad distance symbol');
+            const dist = DIST_BASE[dsym] + bits(DIST_EXTRA[dsym]);
+            copyFrom(dist, len);
+          }
+        }
+      } else {
+        err('invalid block type');
+      }
+      if (last) break;
+    }
+    return outArr.subarray(0, outLen);
+  }
+
+  // ------------------------------------------------------------------
+  // ZIP reader
+  // ------------------------------------------------------------------
+  function findEocd(d) {
+    // scan backwards for EOCD signature PK\x05\x06
+    const min = Math.max(0, d.length - 65557);
+    for (let i = d.length - 22; i >= min; i--) {
+      if (d[i] === 0x50 && d[i + 1] === 0x4B && d[i + 2] === 0x05 && d[i + 3] === 0x06) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function readZipEntries(data) {
+    const d = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const eocd = findEocd(d);
+    if (eocd < 0) throw new Error('Not a ZIP archive (no end-of-central-directory)');
+    let count = d[eocd + 10] | (d[eocd + 11] << 8);
+    let cdSize = (d[eocd + 12] | (d[eocd + 13] << 8) | (d[eocd + 14] << 16) | (d[eocd + 15] << 24)) >>> 0;
+    let cdOfs = (d[eocd + 16] | (d[eocd + 17] << 8) | (d[eocd + 18] << 16) | (d[eocd + 19] << 24)) >>> 0;
+    // Zip64?
+    if (cdOfs === 0xFFFFFFFF || count === 0xFFFF || cdSize === 0xFFFFFFFF) {
+      // locate zip64 EOCD locator (PK\x06\x07) 20 bytes before EOCD
+      if (eocd >= 20) {
+        const lo = eocd - 20;
+        if (d[lo] === 0x50 && d[lo + 1] === 0x4B && d[lo + 2] === 0x06 && d[lo + 3] === 0x07) {
+          const z64Ofs = Number((BigInt(d[lo + 8] | (d[lo + 9] << 8) | (d[lo + 10] << 16) | (d[lo + 11] << 24)) |
+            (BigInt(d[lo + 12] | (d[lo + 13] << 8) | (d[lo + 14] << 16) | (d[lo + 15] << 24)) << 32n)));
+          if (d[z64Ofs] === 0x50 && d[z64Ofs + 1] === 0x4B && d[z64Ofs + 2] === 0x06 && d[z64Ofs + 3] === 0x06) {
+            count = Number(BigInt.asUintN(64, BigInt(d[z64Ofs + 32] | (d[z64Ofs + 33] << 8) | (d[z64Ofs + 34] << 16) | (d[z64Ofs + 35] << 24)) |
+              (BigInt(d[z64Ofs + 36] | (d[z64Ofs + 37] << 8) | (d[z64Ofs + 38] << 16) | (d[z64Ofs + 39] << 24)) << 32n)));
+            cdSize = Number(BigInt.asUintN(64, BigInt(d[z64Ofs + 40] | (d[z64Ofs + 41] << 8) | (d[z64Ofs + 42] << 16) | (d[z64Ofs + 43] << 24)) |
+              (BigInt(d[z64Ofs + 44] | (d[z64Ofs + 45] << 8) | (d[z64Ofs + 46] << 16) | (d[z64Ofs + 47] << 24)) << 32n)));
+            cdOfs = Number(BigInt.asUintN(64, BigInt(d[z64Ofs + 48] | (d[z64Ofs + 49] << 8) | (d[z64Ofs + 50] << 16) | (d[z64Ofs + 51] << 24)) |
+              (BigInt(d[z64Ofs + 52] | (d[z64Ofs + 53] << 8) | (d[z64Ofs + 54] << 16) | (d[z64Ofs + 55] << 24)) << 32n)));
+          }
+        }
+      }
+    }
+    const entries = [];
+    let p = cdOfs;
+    for (let i = 0; i < count && p + 46 <= d.length; i++) {
+      if (!(d[p] === 0x50 && d[p + 1] === 0x4B && d[p + 2] === 0x01 && d[p + 3] === 0x02)) break;
+      const flags = d[p + 8] | (d[p + 9] << 8);
+      const method = d[p + 10] | (d[p + 11] << 8);
+      let compSize = (d[p + 20] | (d[p + 21] << 8) | (d[p + 22] << 16) | (d[p + 23] << 24)) >>> 0;
+      let nameLen = d[p + 28] | (d[p + 29] << 8);
+      let extraLen = d[p + 30] | (d[p + 31] << 8);
+      let commentLen = d[p + 32] | (d[p + 33] << 8);
+      let lho = (d[p + 42] | (d[p + 43] << 8) | (d[p + 44] << 16) | (d[p + 45] << 24)) >>> 0;
+      let name = '';
+      for (let k = 0; k < nameLen; k++) name += String.fromCharCode(d[p + 46 + k]);
+      // zip64 extra field
+      let ex = p + 46 + nameLen;
+      const exEnd = ex + extraLen;
+      while (ex + 4 <= exEnd) {
+        const id = d[ex] | (d[ex + 1] << 8);
+        const sz = d[ex + 2] | (d[ex + 3] << 8);
+        if (id === 0x0001) {
+          let q = ex + 4;
+          const needUncomp = compSize === 0xFFFFFFFF;
+          // order: uncompressed size, compressed size, offset (as present)
+          // we can't know which are present without the original sizes; use flags
+          // Convention: fields appear in order (orig size, comp size, offset, disk) for those that were 0xFFFFFFFF
+          if (compSize === 0xFFFFFFFF) {
+            // uncompressed first then compressed — but we didn't store uncompressed.
+            // Read uncompressed (skip) then compressed
+          }
+          // safe parse: read 64-bit values in order while q < ex+4+sz
+          const vals = [];
+          while (q + 8 <= ex + 4 + sz) {
+            vals.push(Number(BigInt.asUintN(64, BigInt(d[q] | (d[q + 1] << 8) | (d[q + 2] << 16) | (d[q + 3] << 24)) |
+              (BigInt(d[q + 4] | (d[q + 5] << 8) | (d[q + 6] << 16) | (d[q + 7] << 24)) << 32n))));
+            q += 8;
+          }
+          // vals: [uncompSize?, compSize?, offset?] — heuristic: assign by count
+          // For our use we only need compSize and lho; central directory stores
+          // comp size then local offset. If uncompressed was also 0xFFFF it comes first.
+          // We don't track uncompressed here — compressed size is what matters.
+          if (vals.length === 1) lho = vals[0];
+          else if (vals.length === 2) { compSize = vals[0]; lho = vals[1]; }
+          else if (vals.length >= 3) { compSize = vals[1]; lho = vals[2]; }
+        }
+        ex += 4 + sz;
+      }
+      p += 46 + nameLen + extraLen + commentLen;
+      entries.push({ name, method, compSize, flags, lho });
+    }
+    return entries;
+  }
+
+  function readLocalEntry(d, entry) {
+    const p = entry.lho;
+    if (!(d[p] === 0x50 && d[p + 1] === 0x4B && d[p + 2] === 0x03 && d[p + 3] === 0x04)) {
+      throw new Error('bad local header for ' + entry.name);
+    }
+    const nameLen = d[p + 26] | (d[p + 27] << 8);
+    const extraLen = d[p + 28] | (d[p + 29] << 8);
+    return p + 30 + nameLen + extraLen;
+  }
+
+  async function inflateRawAsync(data, start, end, expected) {
+    if (typeof DecompressionStream !== 'undefined') {
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([data.subarray(start, end)]).stream().pipeThrough(ds);
+        const buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+      } catch (e) { /* fall through to tinflate */ }
+    }
+    return tinflate(data, start, end, expected);
+  }
+
+  async function readZipEntry(data, entry) {
+    const d = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const start = readLocalEntry(d, entry);
+    const method = entry.method & 0xFFFF;
+    if ((entry.flags & 1) !== 0) throw new Error('encrypted ZIP entry not supported: ' + entry.name);
+    if (method === 0) {
+      return d.slice(start, start + entry.compSize);
+    } else if (method === 8) {
+      return await inflateRawAsync(d, start, start + entry.compSize, 0);
+    }
+    throw new Error('unsupported ZIP compression method ' + method + ' for ' + entry.name);
+  }
+
+  // ------------------------------------------------------------------
+  // DICOM tag dictionary (subset used here)
+  // ------------------------------------------------------------------
+  const LONG_VR = new Set(['OB', 'OD', 'OF', 'OL', 'OO', 'OW', 'SQ', 'UC', 'UR', 'UT', 'UN', 'SV', 'UV']);
+  const VR_NAMES = {
+    AE: 'Application Entity', AS: 'Age String', CS: 'Code String', DA: 'Date',
+    DS: 'Decimal String', DT: 'Date Time', FD: 'Float Double', FL: 'Float Single',
+    IS: 'Integer String', LO: 'Long String', LT: 'Long Text', OB: 'Other Byte',
+    OD: 'Other Double', OF: 'Other Float', OL: 'Other Long', OW: 'Other Word',
+    PN: 'Person Name', SH: 'Short String', SL: 'Signed Long', SQ: 'Sequence',
+    SS: 'Signed Short', ST: 'Short Text', STR: 'Structure', TM: 'Time',
+    UI: 'Unique Identifier', UL: 'Unsigned Long', UN: 'Unknown', US: 'Unsigned Short',
+    UT: 'Unlimited Text', SV: 'Signed 64-bit', UV: 'Unsigned 64-bit'
+  };
+  const TS_NAMES = {
+    '1.2.840.10008.1.2': 'Implicit VR Little Endian',
+    '1.2.840.10008.1.2.1': 'Explicit VR Little Endian',
+    '1.2.840.10008.1.2.1.99': 'Deflated Explicit VR Little Endian',
+    '1.2.840.10008.1.2.2': 'Explicit VR Big Endian',
+    '1.2.840.10008.1.2.4.50': 'JPEG Baseline',
+    '1.2.840.10008.1.2.4.51': 'JPEG Extended',
+    '1.2.840.10008.1.2.4.57': 'JPEG Lossless (Process 14)',
+    '1.2.840.10008.1.2.4.70': 'JPEG Lossless (Process 14 SV1)',
+    '1.2.840.10008.1.2.4.80': 'JPEG-LS Lossless',
+    '1.2.840.10008.1.2.4.81': 'JPEG-LS Near-Lossless',
+    '1.2.840.10008.1.2.4.90': 'JPEG 2000 Lossless',
+    '1.2.840.10008.1.2.4.91': 'JPEG 2000',
+    '1.2.840.10008.1.2.5': 'RLE Lossless'
+  };
+
+  function readVrAt2(d, p) {
+    return String.fromCharCode(d[p]) + String.fromCharCode(d[p + 1]);
+  }
+
+  function tagString(group, element) {
+    return ('0000' + group.toString(16)).slice(-4) + ('0000' + element.toString(16)).slice(-4);
+  }
+
+  function textValue(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const c = bytes[i];
+      if (c === 0) break;
+      s += String.fromCharCode(c);
+    }
+    return s.trim();
+  }
+
+  function parseDicom(buffer, opts) {
+    opts = opts || {};
+    const d = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+    let pos = 0;
+    // preamble + magic (readVrAt is module-level)
+    if (d.length >= 132 && d[128] === 0x44 && d[129] === 0x49 && d[130] === 0x43 && d[131] === 0x4D) {
+      pos = 132;
+    } else {
+      // not a Part-10 preamble: maybe a raw dataset — sniff for DICM anywhere in first 256
+      let found = -1;
+      for (let i = 0; i + 4 <= Math.min(d.length, 256); i++) {
+        if (d[i] === 0x44 && d[i + 1] === 0x49 && d[i + 2] === 0x43 && d[i + 3] === 0x4D) { found = i; break; }
+      }
+      if (found >= 0 && found % 2 === 0) pos = found + 4;
+      else pos = 0; // hope it's a raw dataset (no preamble)
+    }
+
+    let transferSyntax = '1.2.840.10008.1.2.1';
+    let bigEndian = false;
+    let implicitVR = false;
+    const tags = Object.create(null);
+    const log = [];
+
+    // ---- meta group (explicit VR LE, always) ----
+    let deflated = false;
+    {
+      let p = pos;
+      while (p + 8 <= d.length) {
+        const group = dv.getUint16(p, true);
+        if (group !== 0x0002) break;
+        const element = dv.getUint16(p + 2, true);
+        const vr = readVrAt2(d, p + 4);
+        let len;
+        if (LONG_VR.has(vr)) { len = dv.getUint32(p + 8, true); p += 12; }
+        else { len = dv.getUint16(p + 6, true); p += 8; }
+        const val = d.subarray(p, p + len);
+        const tag = tagString(group, element);
+        tags[tag] = { vr, value: val };
+        if (tag === '00020010') transferSyntax = textValue(val);
+        p += len;
+      }
+      pos = p;
+    }
+    if (transferSyntax === '1.2.840.10008.1.2') implicitVR = true;
+    else if (transferSyntax === '1.2.840.10008.1.2.2') bigEndian = true;
+    else if (transferSyntax === '1.2.840.10008.1.2.1.99') deflated = true;
+    else if (transferSyntax === '1.2.840.10008.1.2.2') bigEndian = true;
+    // else explicit VR LE (default), encapsulated handled at pixel decode time
+
+    if (deflated) {
+      const inflated = tinflate(d, pos, d.length, 0);
+      // after inflation the dataset is Explicit VR LE
+      const nd = inflated;
+      return parseDataset(nd, 0, false, false, transferSyntax, tags, log, opts);
+    }
+    return parseDataset(d, pos, implicitVR, bigEndian, transferSyntax, tags, log, opts);
+  }
+
+  function parseDataset(d, startPos, implicitVR, bigEndian, transferSyntax, tags, log, opts) {
+    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+    let pos = startPos;
+    let pixelDataTag = null;
+    const stopAtPixel = opts.stopAtPixel !== false;
+
+    function u16(p) { return bigEndian ? dv.getUint16(p, false) : dv.getUint16(p, true); }
+    function u32(p) { return bigEndian ? dv.getUint32(p, false) : dv.getUint32(p, true); }
+
+    function walkSequence(endPos, depth) {
+      // walks items of a sequence; returns end position. Items: (FFFE,E000)
+      // with defined or undefined length; delimiters (FFFE,E00D)/(FFFE,E0DD).
+      while (pos + 8 <= endPos) {
+        const g = u16(pos), e = u16(pos + 2);
+        if (g === 0xFFFE && (e === 0xE0DD || e === 0xE00D)) {
+          const len = u32(pos + 4);
+          pos += 8 + (len === 0xFFFFFFFF ? 0 : len);
+          return pos;
+        }
+        if (g === 0xFFFE && e === 0xE000) {
+          const len = u32(pos + 4);
+          pos += 8;
+          if (len === 0xFFFFFFFF) {
+            walkSequence(endPos, depth + 1); // undefined length item
+          } else {
+            pos += len;
+          }
+          continue;
+        }
+        // a normal element inside the sequence — skip it
+        const el = skipElement(depth + 1);
+        if (el < 0) return pos;
+      }
+      return pos;
+    }
+
+    function skipElement(depth) {
+      if (pos + 8 > d.length) return -1;
+      const g = u16(pos), e = u16(pos + 2);
+      let len;
+      if (implicitVR) {
+        len = u32(pos + 4);
+        pos += 8;
+      } else {
+        const vr = readVrAt2(d, pos + 4);
+        if (LONG_VR.has(vr)) { len = u32(pos + 8); pos += 12; }
+        else { len = u16(pos + 6); pos += 8; }
+      }
+      if (len === 0xFFFFFFFF) {
+        // undefined length: sequence or item — walk to delimiter
+        walkSequence(d.length, depth);
+        return pos;
+      }
+      pos += len;
+      return pos;
+    }
+
+    while (pos + 8 <= d.length) {
+      const group = u16(pos), element = u16(pos + 2);
+      const tag = tagString(group, element);
+      let vr, len, val, valuePos;
+      if (implicitVR) {
+        len = u32(pos + 4);
+        vr = VR_NAMES[tag] ? 'UN' : 'UN';
+        valuePos = pos + 8;
+        // guess VR from tag dictionary for pixel data
+        if (tag === '7fe00010') vr = 'OW';
+      } else {
+        vr = readVrAt2(d, pos + 4);
+        if (LONG_VR.has(vr)) { len = u32(pos + 8); valuePos = pos + 12; }
+        else { len = u16(pos + 6); valuePos = pos + 8; }
+      }
+      if (len === 0xFFFFFFFF) {
+        // undefined length: sequences (or encapsulated pixel data)
+        if (tag === '7fe00010') {
+          // encapsulated pixel data: walk items and collect fragments
+          pos = valuePos;
+          const items = [];
+          let bot = null;
+          while (pos + 8 <= d.length) {
+            const ig = u16(pos), ie = u16(pos + 2);
+            if (ig !== 0xFFFE || ie !== 0xE000) break;
+            const ilen = u32(pos + 4);
+            const istart = pos + 8;
+            if (bot === null) {
+              bot = d.subarray(istart, istart + ilen);
+            } else {
+              items.push(d.subarray(istart, istart + ilen));
+            }
+            pos = istart + ilen;
+          }
+          // sequence delimitation item (FFFE,E0DD) may follow
+          if (pos + 8 <= d.length && u16(pos) === 0xFFFE && u16(pos + 2) === 0xE0DD) {
+            pos += 8;
+          }
+          pixelDataTag = { encapsulated: true, items, bot, vr: 'OB' };
+          tags[tag] = { vr: 'OB', value: null, encapsulated: true, fragments: items.length };
+          break;
+        }
+        // ordinary undefined-length sequence: skip it
+        pos = valuePos;
+        walkSequence(d.length, 1);
+        tags[tag] = { vr: 'SQ', value: null, undefinedLength: true };
+        continue;
+      }
+      if (pos + (valuePos - pos) + len > d.length) {
+        // truncated
+        len = d.length - valuePos;
+      }
+      val = d.subarray(valuePos, valuePos + len);
+      if (tag === '7fe00010') {
+        // Some writers emit encapsulated data with a defined length; detect the
+        // item structure (FFFE,E000) and unwrap it.
+        if (val.length >= 8 && val[0] === 0xFE && val[1] === 0xFF && val[2] === 0x00 && val[3] === 0xE0) {
+          const items = [];
+          let bot = null;
+          let q = 0;
+          while (q + 8 <= val.length) {
+            const ig = val[q] | (val[q + 1] << 8);
+            const ie = val[q + 2] | (val[q + 3] << 8);
+            if (ig !== 0xFFFE || ie !== 0xE000) break;
+            const ilen = val[q + 4] | (val[q + 5] << 8) | (val[q + 6] << 16) | (val[q + 7] << 24);
+            const istart = q + 8;
+            if (bot === null) bot = val.subarray(istart, istart + ilen);
+            else items.push(val.subarray(istart, istart + ilen));
+            q = istart + ilen;
+          }
+          pixelDataTag = { encapsulated: true, items, bot, vr: 'OB' };
+          tags[tag] = { vr: 'OB', value: null, encapsulated: true, fragments: items.length };
+          pos = valuePos + len;
+          break;
+        }
+        pixelDataTag = { encapsulated: false, data: val, vr: vr || 'OW' };
+        tags[tag] = { vr: vr || 'OW', value: null, length: len };
+        pos = valuePos + len;
+        break;
+      }
+      tags[tag] = { vr: vr, value: val, length: len };
+      pos = valuePos + len;
+    }
+
+    return buildDataset(tags, pixelDataTag, transferSyntax, log, opts);
+  }
+
+  function us(tags, tag, def) {
+    const t = tags[tag];
+    if (!t || !t.value || t.value.length < 2) return def;
+    return t.value[0] | (t.value[1] << 8);
+  }
+  function flValue(tags, tag) {
+    const t = tags[tag];
+    if (!t || !t.value || t.value.length < 4) return null;
+    const dv = new DataView(t.value.buffer, t.value.byteOffset, t.value.byteLength);
+    return dv.getFloat32(0, true);
+  }
+  function decimalValue(tags, tag) {
+    const t = tags[tag];
+    if (!t) return null;
+    const s = textValue(t.value || new Uint8Array(0)).split('\\')[0];
+    const v = parseFloat(s);
+    return isFinite(v) ? v : null;
+  }
+  function intishValue(tags, tag) {
+    const t = tags[tag];
+    if (!t) return null;
+    const s = textValue(t.value || new Uint8Array(0)).split('\\')[0];
+    const v = parseInt(s, 10);
+    return isFinite(v) ? v : null;
+  }
+
+  function buildDataset(tags, pixelData, transferSyntax, log, opts) {
+    const get = (t) => (tags[t] ? textValue(tags[t].value || new Uint8Array(0)) : '');
+    const rows = us(tags, '00280010', 0);
+    const cols = us(tags, '00280011', 0);
+    const ds = {
+      transferSyntax,
+      transferSyntaxName: TS_NAMES[transferSyntax] || 'Unknown / private',
+      sopClassUid: get('00080016'),
+      sopInstanceUid: get('00080018'),
+      studyUid: get('0020000d'),
+      seriesUid: get('0020000e'),
+      studyDesc: get('00081030'),
+      seriesDesc: get('0008103e'),
+      seriesNumber: intishValue(tags, '00200011'),
+      instanceNumber: intishValue(tags, '00200013'),
+      modality: get('00080060'),
+      patientPosition: get('00185100'),
+      rows, cols,
+      samplesPerPixel: us(tags, '00280002', 1),
+      photometric: get('00280004') || 'MONOCHROME2',
+      planar: us(tags, '00280006', 0),
+      numberOfFrames: intishValue(tags, '00280008') || 1,
+      bitsAllocated: us(tags, '00280100', 16),
+      bitsStored: us(tags, '00280101', 16),
+      highBit: us(tags, '00280102', 15),
+      pixelRepresentation: us(tags, '00280103', 0),
+      windowCenter: decimalValue(tags, '00281050'),
+      windowWidth: decimalValue(tags, '00281051'),
+      rescaleSlope: flValue(tags, '00281053'),
+      rescaleIntercept: flValue(tags, '00281052'),
+      pixelSpacing: null,
+      sliceThickness: decimalValue(tags, '00180050'),
+      spacingBetweenSlices: decimalValue(tags, '00180088'),
+      sliceLocation: decimalValue(tags, '00201041'),
+      imagePositionPatient: null,
+      imageOrientationPatient: null,
+      echoTime: decimalValue(tags, '00180081'),
+      repetitionTime: decimalValue(tags, '00180080'),
+      pixelData
+    };
+    const ps = tags['00280030'];
+    if (ps && ps.value && ps.value.length >= 8) {
+      const a = decimalValue({ x: ps }, 'x'); // helper not usable; parse directly
+      const s = textValue(ps.value).split('\\');
+      const r = parseFloat(s[0]), c = parseFloat(s[1]);
+      if (isFinite(r) && isFinite(c)) ds.pixelSpacing = [r, c];
+    }
+    const ipp = tags['00200032'];
+    if (ipp && ipp.value) {
+      const s = textValue(ipp.value).split('\\');
+      if (s.length === 3) {
+        const v = s.map(parseFloat);
+        if (v.every(isFinite)) ds.imagePositionPatient = v;
+      }
+    }
+    const iop = tags['00200037'];
+    if (iop && iop.value) {
+      const s = textValue(iop.value).split('\\');
+      if (s.length === 6) {
+        const v = s.map(parseFloat);
+        if (v.every(isFinite)) ds.imageOrientationPatient = v;
+      }
+    }
+    // tag count for the inspector
+    ds.tagCount = Object.keys(tags).length;
+    return ds;
+  }
+
+  // ------------------------------------------------------------------
+  // Pixel decoding
+  // ------------------------------------------------------------------
+  function decodeNative(ds, stream) {
+    const { rows, cols, bitsAllocated, pixelRepresentation, samplesPerPixel, photometric, planar, highBit, bitsStored } = ds;
+    const n = rows * cols;
+    const frames = ds.numberOfFrames || 1;
+    const out = [];
+    for (let f = 0; f < frames; f++) {
+      const px = new Uint16Array(n);
+      const base = stream;
+      const fOff = f * n * samplesPerPixel * (bitsAllocated > 8 ? 2 : 1);
+      if (samplesPerPixel === 1) {
+        if (bitsAllocated <= 8) {
+          for (let i = 0; i < n; i++) {
+            let v = base[fOff + i];
+            if (highBit < 7 && bitsStored < 8) v = v >> (7 - highBit);
+            if (pixelRepresentation && v >= (1 << (bitsStored - 1))) v -= (1 << bitsStored);
+            px[i] = v & 0xFFFF;
+          }
+        } else if (bitsAllocated === 16) {
+          const dv = new DataView(base.buffer, base.byteOffset, base.byteLength);
+          for (let i = 0; i < n; i++) {
+            let v = ds.rawBigEndian ? dv.getUint16(fOff + i * 2, false) : dv.getUint16(fOff + i * 2, true);
+            if (pixelRepresentation) v = v & 0xFFFF; // keep raw bits
+            px[i] = v;
+          }
+        } else if (bitsAllocated === 32) {
+          const dv = new DataView(base.buffer, base.byteOffset, base.byteLength);
+          for (let i = 0; i < n; i++) {
+            const v = ds.rawBigEndian ? dv.getUint32(fOff + i * 4, false) : dv.getUint32(fOff + i * 4, true);
+            px[i] = pixelRepresentation ? (v & 0xFFFF) : (v >>> 0) & 0xFFFF;
+          }
+        }
+        // sign handling for 16-bit: map to shifted unsigned domain
+        if (pixelRepresentation && bitsAllocated === 16) {
+          // keep raw two's complement bits; windowing handles signedness via min value
+        }
+        out.push(px);
+      } else {
+        // RGB → luminance
+        const dv = new DataView(base.buffer, base.byteOffset, base.byteLength);
+        const bpp = bitsAllocated > 8 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          let r, g, b;
+          if (planar) {
+            const po = fOff + i * bpp, po1 = fOff + n * bpp + i * bpp, po2 = fOff + 2 * n * bpp + i * bpp;
+            if (bpp === 1) { r = base[po]; g = base[po1]; b = base[po2]; }
+            else { r = dv.getUint16(po, true); g = dv.getUint16(po1, true); b = dv.getUint16(po2, true); }
+          } else {
+            const po = fOff + i * 3 * bpp;
+            if (bpp === 1) { r = base[po]; g = base[po + 1]; b = base[po + 2]; }
+            else { r = dv.getUint16(po, true); g = dv.getUint16(po + 2, true); b = dv.getUint16(po + 4, true); }
+          }
+          px[i] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+        }
+        out.push(px);
+      }
+    }
+    return out;
+  }
+
+  function decodeRle(ds, stream) {
+    // DICOM RLE: header of 32 LE uint32 segment offsets; each segment PackBits
+    const dv = new DataView(stream.buffer, stream.byteOffset, stream.byteLength);
+    // DICOM RLE: number of segments = number of 8-bit byte planes
+    // (8-bit mono=1, 16-bit mono=2, 8-bit RGB=3, 16-bit RGB=6, ...)
+    const bytesPerSample = ds.bitsAllocated > 8 ? 2 : 1;
+    const nSeg = Math.min(15, bytesPerSample * (ds.samplesPerPixel || 1));
+    const segments = [];
+    for (let s = 0; s < nSeg; s++) {
+      const off = dv.getUint32(s * 4, true);
+      segments.push(off);
+    }
+    const n = ds.rows * ds.cols;
+    const frames = ds.numberOfFrames || 1;
+    const out = [];
+    const bpp = ds.bitsAllocated > 8 ? 2 : 1;
+    for (let f = 0; f < frames; f++) {
+      const fBase = f * n * nSeg * bpp;
+      const planes = [];
+      for (let s = 0; s < nSeg; s++) {
+        const start = fBase + segments[s];
+        const end = s + 1 < nSeg && segments[s + 1] > segments[s] ? fBase + segments[s + 1] : stream.length;
+        const plane = new Uint8Array(n * bpp);
+        let i = start, o = 0;
+        while (i < end && o < plane.length) {
+          const cnt = (stream[i] << 24) >> 24; // signed byte
+          i++;
+          if (cnt >= 0 && cnt <= 127) {
+            for (let k = 0; k <= cnt && i < end; k++) plane[o++] = stream[i++];
+          } else if (cnt >= -127 && cnt <= -1) {
+            const val = stream[i++];
+            const reps = -cnt + 1;
+            for (let k = 0; k < reps && o < plane.length; k++) plane[o++] = val;
+          }
+        }
+        planes.push(plane);
+      }
+      const px = new Uint16Array(n);
+      if (nSeg === 1) {
+        if (bpp === 1) { for (let i = 0; i < n; i++) px[i] = planes[0][i]; }
+        else {
+          // single segment holds n*2 bytes (LE 16-bit)
+          const dv2 = new DataView(planes[0].buffer, planes[0].byteOffset, planes[0].byteLength);
+          for (let i = 0; i < n; i++) px[i] = dv2.getUint16(i * 2, true);
+        }
+      } else if (nSeg === 2) {
+        // 16-bit gray: segment 0 = LSB bytes, segment 1 = MSB bytes
+        for (let i = 0; i < n; i++) px[i] = planes[0][i] | (planes[1][i] << 8);
+      } else {
+        // RGB (8-bit per plane) or 3×16-bit
+        for (let i = 0; i < n; i++) {
+          const r = bpp === 1 ? planes[0][i] : planes[0][i] | (planes[0][n + i] << 8);
+          const g = bpp === 1 ? planes[1][i] : planes[1][i] | (planes[1][n + i] << 8);
+          const b = bpp === 1 ? planes[2][i] : planes[2][i] | (planes[2][n + i] << 8);
+          px[i] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+        }
+      }
+      out.push(px);
+    }
+    return out;
+  }
+
+  function decodeJpegLSStream(stream) {
+    if (!global.JpegLS) throw new Error('JPEG-LS decoder unavailable');
+    const res = global.JpegLS.decodeJpegLS(stream);
+    if (res.componentCount === 1) return [res.planes[0]];
+    // RGB: interleave planes to luminance
+    const { width, height } = res;
+    const n = width * height;
+    const px = new Uint16Array(n);
+    const p = res.planes;
+    for (let i = 0; i < n; i++) {
+      const r = p[0][i], g = p[1] ? p[1][i] : 0, b = p[2] ? p[2][i] : 0;
+      px[i] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+    }
+    return [px];
+  }
+
+  async function decodeJpegViaBrowser(stream, rows, cols) {
+    // wrap in SOI/EOI if needed and use the browser image decoder
+    let s = stream;
+    if (!(s[0] === 0xFF && s[1] === 0xD8)) {
+      const full = new Uint8Array(s.length + 2);
+      full[0] = 0xFF; full[1] = 0xD8;
+      full.set(s, 2);
+      s = full;
+    }
+    const blob = new Blob([s], { type: 'image/jpeg' });
+    const bmp = await createImageBitmap(blob);
+    const cv = document.createElement('canvas');
+    cv.width = cols; cv.height = rows;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(bmp, 0, 0);
+    const im = ctx.getImageData(0, 0, cols, rows).data;
+    const px = new Uint16Array(rows * cols);
+    for (let i = 0; i < rows * cols; i++) {
+      const r = im[i * 4], g = im[i * 4 + 1], b = im[i * 4 + 2];
+      px[i] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+    }
+    return [px];
+  }
+
+  async function decodePixelData(ds, opts) {
+    // returns array of frames (Uint16Array per frame)
+    const pd = ds.pixelData;
+    if (!pd) throw new Error('no pixel data (7FE0,0010) in file');
+    let streams = [];
+    if (pd.encapsulated) {
+      const items = pd.items;
+      // frames: fragments starting with SOI, else concatenated
+      const soi = [];
+      for (const it of items) {
+        if (it.length >= 2 && it[0] === 0xFF && it[1] === 0xD8) soi.push(it);
+      }
+      if (soi.length > 0) streams = soi;
+      else streams = [concatItems(items)];
+    } else {
+      streams = [pd.data];
+    }
+    const ts = ds.transferSyntax;
+    const frames = [];
+    if (ts === '1.2.840.10008.1.2' || ts === '1.2.840.10008.1.2.1' || ts === '1.2.840.10008.1.2.2') {
+      ds.rawBigEndian = ts === '1.2.840.10008.1.2.2';
+      // native: one stream contains all frames
+      return decodeNative(ds, streams[0]);
+    }
+    if (ts === '1.2.840.10008.1.2.5') {
+      return decodeRle(ds, streams[0]);
+    }
+    if (ts === '1.2.840.10008.1.2.4.80' || ts === '1.2.840.10008.1.2.4.81') {
+      for (const st of streams) frames.push(...decodeJpegLSStream(st));
+      return frames;
+    }
+    if (ts === '1.2.840.10008.1.2.4.50' || ts === '1.2.840.10008.1.2.4.51' || ts === '1.2.840.10008.1.2.4.52') {
+      if (typeof createImageBitmap === 'undefined') throw new Error('JPEG decode needs a browser');
+      for (const st of streams) frames.push(...await decodeJpegViaBrowser(st, ds.rows, ds.cols));
+      return frames;
+    }
+    if (ts === '1.2.840.10008.1.2.4.90' || ts === '1.2.840.10008.1.2.4.91') {
+      throw new Error('JPEG 2000 transfer syntax not supported by this viewer (needs OpenJPEG)');
+    }
+    if (ts === '1.2.840.10008.1.2.4.57' || ts === '1.2.840.10008.1.2.4.70') {
+      throw new Error('JPEG Lossless (SOF3) transfer syntax not supported by this viewer');
+    }
+    throw new Error('unsupported transfer syntax ' + ts + ' (' + (TS_NAMES[ts] || 'unknown') + ')');
+  }
+
+  function concatItems(items) {
+    let total = 0;
+    for (const it of items) total += it.length;
+    const out = new Uint8Array(total);
+    let o = 0;
+    for (const it of items) { out.set(it, o); o += it.length; }
+    return out;
+  }
+
+  // ------------------------------------------------------------------
+  // Series building
+  // ------------------------------------------------------------------
+  function naturalCompare(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  function cross(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+  }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function median(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((x, y) => x - y);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+
+  // returns series objects with ordered slices + spacing
+  function buildSeries(files) {
+    // files: [{path, ds, frames: [Uint16Array...]}]
+    const groups = new Map();
+    for (const f of files) {
+      const key = f.ds.seriesUid || ('#' + (f.ds.seriesNumber !== null && f.ds.seriesNumber !== undefined ? f.ds.seriesNumber : '?') + '|' + f.ds.seriesDesc);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(f);
+    }
+    const series = [];
+    for (const [uid, items] of groups) {
+      const ds0 = items[0].ds;
+      const s = {
+        uid,
+        desc: ds0.seriesDesc || ('Series ' + (ds0.seriesNumber !== null && ds0.seriesNumber !== undefined ? ds0.seriesNumber : '?')),
+        modality: ds0.modality || '',
+        slices: [],
+        spacing: 1,
+        color: null,
+        echoTime: ds0.echoTime,
+        repetitionTime: ds0.repetitionTime
+      };
+      // flatten frames of every file into slice records
+      const recs = [];
+      for (const it of items) {
+        for (let fi = 0; fi < it.frames.length; fi++) {
+          recs.push({
+            ds: it.ds,
+            frameIndex: fi,
+            pixels: it.frames[fi],
+            path: (it.name || it.path || '') + (it.frames.length > 1 ? '#frame' + (fi + 1) : '')
+          });
+        }
+      }
+      // geometric ordering
+      const withIpp = recs.filter(r => r.ds.imagePositionPatient && r.ds.imageOrientationPatient);
+      let orderInfo = 'file order';
+      if (withIpp.length === recs.length && recs.length > 1) {
+        const iop = recs[0].ds.imageOrientationPatient;
+        const rowCos = [iop[0], iop[1], iop[2]];
+        const colCos = [iop[3], iop[4], iop[5]];
+        const normal = cross(rowCos, colCos);
+        for (const r of recs) {
+          r.zPos = dot(r.ds.imagePositionPatient, normal);
+        }
+        recs.sort((a, b) => a.zPos - b.zPos);
+        orderInfo = 'ImagePositionPatient';
+        const gaps = [];
+        for (let i = 1; i < recs.length; i++) gaps.push(Math.abs(recs[i].zPos - recs[i - 1].zPos));
+        const med = median(gaps.filter(g => g > 1e-6));
+        s.spacing = med > 0 ? med : (ds0.spacingBetweenSlices || ds0.sliceThickness || 1);
+        s.normal = normal;
+      } else if (recs.every(r => r.ds.sliceLocation !== null) && recs.length > 1) {
+        recs.sort((a, b) => a.ds.sliceLocation - b.ds.sliceLocation);
+        orderInfo = 'SliceLocation';
+        const gaps = [];
+        for (let i = 1; i < recs.length; i++) gaps.push(Math.abs(recs[i].ds.sliceLocation - recs[i - 1].ds.sliceLocation));
+        const med = median(gaps.filter(g => g > 1e-6));
+        s.spacing = med > 0 ? med : (ds0.spacingBetweenSlices || ds0.sliceThickness || 1);
+      } else if (recs.every(r => r.ds.instanceNumber !== null)) {
+        recs.sort((a, b) => a.ds.instanceNumber - b.ds.instanceNumber);
+        orderInfo = 'InstanceNumber';
+        s.spacing = ds0.spacingBetweenSlices || ds0.sliceThickness || 1;
+      } else {
+        recs.sort((a, b) => naturalCompare(a.path, b.path));
+        s.spacing = ds0.spacingBetweenSlices || ds0.sliceThickness || 1;
+      }
+      s.orderInfo = orderInfo;
+      // patient-space frame: voxel (col,row,k) -> origin + colDir*col + rowDir*row + nrm*k
+      const ps0 = recs[0].ds;
+      const psColV = ps0.pixelSpacing ? ps0.pixelSpacing[1] : 1;
+      const psRowV = ps0.pixelSpacing ? ps0.pixelSpacing[0] : 1;
+      if (ps0.imagePositionPatient && ps0.imageOrientationPatient) {
+        s.origin = ps0.imagePositionPatient.slice();
+        const iop = ps0.imageOrientationPatient;
+        s.colDir = [iop[0] * psColV, iop[1] * psColV, iop[2] * psColV];
+        s.rowDir = [iop[3] * psRowV, iop[4] * psRowV, iop[5] * psRowV];
+        const n = cross([iop[0], iop[1], iop[2]], [iop[3], iop[4], iop[5]]);
+        const sgn = (s.normal && dot(s.normal, n) < 0) ? -1 : 1;
+        s.nrm = [n[0] * s.spacing * sgn, n[1] * s.spacing * sgn, n[2] * s.spacing * sgn];
+      } else {
+        s.origin = [0, 0, 0];
+        s.colDir = [psColV, 0, 0];
+        s.rowDir = [0, psRowV, 0];
+        s.nrm = [0, 0, s.spacing || 1];
+      }
+      for (const r of recs) {
+        s.slices.push({
+          rows: r.ds.rows,
+          cols: r.ds.cols,
+          pixels: r.pixels,
+          slope: r.ds.rescaleSlope !== null ? r.ds.rescaleSlope : 1,
+          intercept: r.ds.rescaleIntercept !== null ? r.ds.rescaleIntercept : 0,
+          ww: r.ds.windowWidth,
+          wl: r.ds.windowCenter,
+          psRow: r.ds.pixelSpacing ? r.ds.pixelSpacing[0] : 1,
+          psCol: r.ds.pixelSpacing ? r.ds.pixelSpacing[1] : 1,
+          thickness: r.ds.sliceThickness,
+          pos: r.ds.imagePositionPatient,
+          instance: r.ds.instanceNumber,
+          zPos: r.zPos !== undefined ? r.zPos : null,
+          path: r.path,
+          ts: r.ds.transferSyntax,
+          signed16: r.ds.pixelRepresentation === 1 && r.ds.bitsAllocated === 16,
+          invert: (r.ds.photometric || '').indexOf('MONOCHROME1') >= 0
+        });
+      }
+      series.push(s);
+    }
+    return series;
+  }
+
+  // ------------------------------------------------------------------
+  // High level: load files (Array of {name, data:Uint8Array}) → study
+  // ------------------------------------------------------------------
+  async function ingestFiles(fileList, opts) {
+    opts = opts || {};
+    const onProgress = opts.onProgress || function () {};
+    const series = [];
+    const stats = { total: 0, parsed: 0, failed: 0, withPixels: 0, decodeErrors: 0, transferSyntaxes: {}, errors: [], studyUid: '', studyDesc: '' };
+    const parsedFiles = [];
+    let idx = 0;
+    for (const file of fileList) {
+      idx++;
+      stats.total++;
+      try {
+        const ds = parseDicom(file.data, {});
+        if (!ds.rows || !ds.cols) throw new Error('no Rows/Cols');
+        stats.parsed++;
+        if (!stats.studyUid && ds.studyUid) { stats.studyUid = ds.studyUid; stats.studyDesc = ds.studyDesc; }
+        parsedFiles.push({ name: file.name, ds });
+        const tsKey = ds.transferSyntax;
+        stats.transferSyntaxes[tsKey] = (stats.transferSyntaxes[tsKey] || 0) + 1;
+      } catch (e) {
+        stats.failed++;
+        if (stats.errors.length < 12) stats.errors.push(file.name + ': ' + e.message);
+      }
+      if (idx % 10 === 0) {
+        onProgress({ phase: 'parse', done: idx, total: fileList.length });
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    // decode pixels
+    const decoded = [];
+    idx = 0;
+    for (const pf of parsedFiles) {
+      idx++;
+      try {
+        const frames = await decodePixelData(pf.ds, {});
+        if (!frames.length || !frames[0] || !frames[0].length) throw new Error('empty pixel data');
+        stats.withPixels++;
+        decoded.push({ name: pf.name, ds: pf.ds, frames });
+      } catch (e) {
+        stats.decodeErrors++;
+        if (stats.errors.length < 12) stats.errors.push(pf.name + ': ' + e.message);
+      }
+      if (idx % 4 === 0) {
+        onProgress({ phase: 'decode', done: idx, total: parsedFiles.length });
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    onProgress({ phase: 'series', done: 1, total: 1 });
+    const built = buildSeries(decoded);
+    return { series: built, stats };
+  }
+
+  // ------------------------------------------------------------------
+  // Exports
+  // ------------------------------------------------------------------
+  const api = {
+    tinflate, readZipEntries, readZipEntry, inflateRawAsync,
+    parseDicom, decodePixelData, buildSeries, ingestFiles,
+    TS_NAMES, tagString, textValue, concatItems
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (global) global.DicomEngine = api;
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
+
+// ============================================================================
+// dcm_app.js — DICOM MRI viewer app (mode 6 of the Aton Ra instrument).
+//  * Ingest: ZIP archives (any structure) + loose .dcm files, drag & drop
+//  * Slice viewer with WW/WL, wheel slice navigation, drag-to-window
+//  * 3D particle cloud: density, intensity threshold, point size, brightness,
+//    full XYZ rotation (drag + sliders + per-axis auto-spin), zoom,
+//    colour by series or by intensity, perspective projection
+//  * Structure inspector: study → series tree, DICOM standards info, parse log
+// Depends on DicomEngine (dicom.js) + JpegLS (jpegls.js), and shell globals
+// `mode` / `draw` from the host script.
+// ============================================================================
+(function () {
+  'use strict';
+
+  const E = (globalThis.DicomEngine) || window.DicomEngine;
+  if (!E) { console && console.log && console.log('DicomEngine missing'); return; }
+
+  // ---------------------------------------------------------------- state
+  const A = {
+    series: [],
+    stats: null,
+    studyLabel: '',
+    view: 'slice',          // 'slice' | 'cloud' | 'info'
+    active: 0,              // active series index
+    sliceIdx: 0,
+    win: [],                // per series {wc, ww, auto}
+    show: [],               // per series visibility in cloud
+    busy: false,
+    // cloud
+    density: 400000,
+    threshold: 0.30,
+    pointSize: 1,
+    brightness: 0.85,
+    rx: 0.35, ry: 0.55, rz: 0.0,
+    spinX: 0, spinY: 30, spinZ: 0,
+    spinOn: true,
+    zoom: 1.0,
+    colorMode: 'series',
+    particles: [],          // per series {pos, val, count, sampled: Int32Array, n}
+    cloudDirty: true,
+    // ui
+    canv: null, cctx: null,
+    off: [],                // per series offscreen canvas
+    lut: [],                // per series Uint8Array LUT
+    fps: 0, frames: 0, t0: 0,
+    lastRender: 0,
+    drag: null,
+    dragMode: null,
+    fileInput: null,
+    decodeLog: [],
+    renderMs: 0
+  };
+  const PALETTE = ['#4fd1e8', '#ffd166', '#7bd88f', '#c08cff', '#ff8ac2', '#ff7a59', '#7c9cff', '#e8eefc'];
+  const PALETTE_RGB = PALETTE.map(hexRgb);
+  const W = 1000, H = 640;
+
+  function hexRgb(h) {
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  }
+  function $(id) { return document.getElementById(id); }
+  function fmtN(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k';
+    return String(n);
+  }
+
+  // ---------------------------------------------------------------- helpers
+  function sliceOf(si, i) { return A.series[si] && A.series[si].slices[i]; }
+
+  function seriesAutoWindow(s) {
+    // robust percentile window over a sample of voxels
+    const samples = [];
+    const step = Math.max(1, Math.floor(s.slices.length / 5));
+    for (let k = 0; k < s.slices.length; k += step) {
+      const px = s.slices[k].pixels, n = px.length;
+      const st = Math.max(1, Math.floor(n / 6000));
+      for (let i = 0; i < n; i += st) samples.push(px[i]);
+    }
+    samples.sort(function (a, b) { return a - b; });
+    const lo = samples[Math.floor(samples.length * 0.02)] || 0;
+    const hi = samples[Math.floor(samples.length * 0.995)] || 1;
+    if (hi <= lo) return { wc: 0.5, ww: 1, lo: 0, hi: 1 };
+    return { wc: (lo + hi) / 2, ww: hi - lo, lo: lo, hi: hi };
+  }
+
+  // signed interpretation of raw 16-bit sample given series' first slice
+  function toModality(raw, sl) {
+    let v = raw;
+    if (sl.signed16 && raw >= 32768) v = raw - 65536;
+    return v * sl.slope + sl.intercept;
+  }
+
+  function buildLut(si) {
+    const s = A.series[si];
+    const win = A.win[si];
+    const sl0 = s.slices[0];
+    const lut = new Uint8Array(65536);
+    const low = win.wc - win.ww / 2;
+    const range = win.ww || 1;
+    for (let raw = 0; raw < 65536; raw++) {
+      const m = toModality(raw, sl0);
+      let t = (m - low) / range;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      let v = (t * 255) | 0;
+      if (sl0.invert) v = 255 - v;
+      lut[raw] = v;
+    }
+    A.lut[si] = lut;
+    return lut;
+  }
+
+  // ---------------------------------------------------------------- ingest
+  async function dcmIngest(fileList) {
+    if (A.busy) return;
+    A.busy = true;
+    const st = $('dcmStatus'), bar = $('dcmProgWrap'), barIn = $('dcmProg');
+    if (bar) bar.style.display = 'block';
+    function prog(pct, msg) {
+      if (barIn) barIn.style.width = pct.toFixed(0) + '%';
+      if (st) st.textContent = msg;
+    }
+    try {
+      prog(2, 'Reading ' + fileList.length + ' file(s)…');
+      // expand zips
+      const items = [];
+      for (const f of fileList) {
+        const name = f.name || 'file';
+        const data = new Uint8Array(f.data || (await f.arrayBuffer()));
+        if (isZip(data)) {
+          const entries = E.readZipEntries(data);
+          let done = 0;
+          for (const e of entries) {
+            if (e.name.endsWith('/') || (e.flags & 1)) continue;
+            if (e.compSize === 0) continue;
+            try {
+              const buf = await E.readZipEntry(data, e);
+              items.push({ name: name + '/' + e.name, data: buf });
+            } catch (err) { /* skip bad entry */ }
+            done++;
+            if (done % 12 === 0) prog(2 + (done / entries.length) * 30, 'Unzipping… ' + e.name);
+          }
+        } else {
+          items.push({ name: name, data: data });
+        }
+        prog(30, 'Collected ' + items.length + ' entries…');
+        await tick();
+      }
+      if (!items.length) { prog(0, 'Nothing to load — drop a ZIP archive or .dcm files.'); return; }
+
+      const result = await E.ingestFiles(items, {
+        onProgress: async function (p) {
+          const phase = p.phase === 'parse' ? 'Parsing DICOM headers' :
+            p.phase === 'decode' ? 'Decoding pixel data (JPEG-LS / RLE / native)' : 'Building series';
+          prog(34 + (p.done / Math.max(1, p.total)) * 60, phase + ' ' + p.done + '/' + p.total);
+          await tick();
+        }
+      });
+
+      A.series = result.series;
+      A.stats = result.stats;
+      A.win = A.series.map(function (s) { return { auto: seriesAutoWindow(s), wc: 0, ww: 0, useAuto: true }; });
+      A.show = A.series.map(function () { return true; });
+      A.off = []; A.lut = []; A.particles = [];
+      // apply file windows where present
+      for (let si = 0; si < A.series.length; si++) {
+        const s = A.series[si];
+        const w0 = s.slices[0].ww, c0 = s.slices[0].wl;
+        if (w0 && c0 && isFinite(w0) && isFinite(c0) && w0 > 0) {
+          A.win[si].wc = c0; A.win[si].ww = w0; A.win[si].useAuto = false;
+        } else {
+          A.win[si].wc = A.win[si].auto.wc; A.win[si].ww = A.win[si].auto.ww; A.win[si].useAuto = true;
+        }
+      }
+      // keep every series visible even if hidden by window extremes
+      A.active = 0; A.sliceIdx = 0;
+      A.studyLabel = A.series.length ?
+        (A.series[0].slices[0] ? '' : '') : '';
+      const count = A.series.reduce(function (a, s) { return a + s.slices.length; }, 0);
+      A.summaryText = 'Loaded ' + A.series.length + ' series · ' + count + ' slices · ' + fmtN(A.stats.parsed) + ' files parsed, ' + fmtN(A.stats.failed) + ' skipped · ' + Object.keys(A.stats.transferSyntaxes).length + ' transfer syntax(es)';
+      prog(96, A.summaryText);
+      await buildAllParticles(true);
+      refreshSeriesList();
+      refreshWinSliders();
+      refreshCloudSliders();
+      updateInspector();
+      dcmSetView(A.series.length ? 'slice' : A.view);
+      A.cloudDirty = true;
+    } catch (err) {
+      prog(0, 'Load failed: ' + err.message);
+      if (window.console) console.log(err);
+    } finally {
+      A.busy = false;
+      setTimeout(function () { if (bar) bar.style.display = 'none'; }, 1400);
+    }
+  }
+  function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+  function isZip(d) { return d.length > 3 && d[0] === 0x50 && d[1] === 0x4B && (d[2] === 3 || d[2] === 5 || d[2] === 7); }
+
+  // ---------------------------------------------------------------- particles
+  const MAX_CANDIDATES = 1400000;
+
+  function normVal(si, raw) {
+    const win = A.win[si];
+    const lut = A.lut[si] || buildLut(si);
+    return lut[raw & 0xFFFF] / 255;
+  }
+
+  async function buildAllParticles(resetThreshold) {
+    for (let si = 0; si < A.series.length; si++) {
+      buildParticles(si);
+      progUpdate('Building particle volume ' + (si + 1) + '/' + A.series.length + '…');
+      await tick();
+    }
+    A.cloudDirty = true;
+  }
+
+  function buildParticles(si) {
+    const s = A.series[si];
+    const lut = A.lut[si] || buildLut(si);
+    const ns = s.slices.length;
+    const sl0 = s.slices[0];
+    const cols = sl0.cols, rows = sl0.rows;
+    const thr = A.threshold;
+    const origin = s.origin || [0, 0, 0];
+    const cd = s.colDir || [sl0.psCol, 0, 0];
+    const rd = s.rowDir || [0, sl0.psRow, 0];
+    const nm = s.nrm || [0, 0, s.spacing || 1];
+    // first pass: count candidates
+    const counts = [];
+    for (let k = 0; k < ns; k++) {
+      const px = s.slices[k].pixels;
+      let c = 0;
+      for (let i = 0; i < px.length; i++) {
+        if (lut[px[i] & 0xFFFF] / 255 >= thr) c++;
+      }
+      counts.push(c);
+    }
+    let total = 0;
+    for (let k = 0; k < ns; k++) total += counts[k];
+    const stride = total > MAX_CANDIDATES ? Math.ceil(total / MAX_CANDIDATES) : 1;
+    const cap = Math.ceil(total / stride);
+    const pos = new Float32Array(cap * 3);
+    const val = new Float32Array(cap);
+    let o = 0;
+    let seen = 0;
+    // joint bbox (patient mm)
+    let mnx = 1e30, mny = 1e30, mnz = 1e30, mxx = -1e30, mxy = -1e30, mxz = -1e30;
+    for (let k = 0; k < ns; k++) {
+      const px = s.slices[k].pixels;
+      const oz = origin[0] + nm[0] * k, oy = origin[1] + nm[1] * k, oz2 = origin[2] + nm[2] * k;
+      for (let i = 0; i < px.length; i++) {
+        const v = lut[px[i] & 0xFFFF] / 255;
+        if (v < thr) continue;
+        seen++;
+        if (stride > 1 && (seen + k) % stride !== 0) continue;
+        const col = i % cols, row = (i / cols) | 0;
+        const x = oz + cd[0] * col + rd[0] * row;
+        const y = oy + cd[1] * col + rd[1] * row;
+        const z = oz2 + cd[2] * col + rd[2] * row;
+        pos[o * 3] = x; pos[o * 3 + 1] = y; pos[o * 3 + 2] = z;
+        val[o] = v;
+        o++;
+        if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+        if (y < mny) mny = y; if (y > mxy) mxy = y;
+        if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+      }
+    }
+    A.particles[si] = {
+      pos: pos.subarray(0, o * 3), val: val.subarray(0, o),
+      count: o,
+      bbox: o ? { mnx: mnx, mny: mny, mnz: mnz, mxx: mxx, mxy: mxy, mxz: mxz } : null
+    };
+    computeCloudBounds();
+  }
+
+  function computeCloudBounds() {
+    let mnx = 1e30, mny = 1e30, mnz = 1e30, mxx = -1e30, mxy = -1e30, mxz = -1e30, any = false;
+    for (let si = 0; si < A.series.length; si++) {
+      if (!A.show[si]) continue;
+      const P = A.particles[si];
+      if (!P || !P.bbox) continue;
+      any = true;
+      const b = P.bbox;
+      if (b.mnx < mnx) mnx = b.mnx; if (b.mxx > mxx) mxx = b.mxx;
+      if (b.mny < mny) mny = b.mny; if (b.mxy > mxy) mxy = b.mxy;
+      if (b.mnz < mnz) mnz = b.mnz; if (b.mxz > mxz) mxz = b.mxz;
+    }
+    if (!any) { A.bounds = null; return; }
+    A.bounds = {
+      cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, cz: (mnz + mxz) / 2,
+      size: Math.max(mxx - mnx, mxy - mny, mxz - mnz) || 1
+    };
+  }
+
+  function progUpdate(msg) {
+    const st = $('dcmStatus');
+    if (st && !A.busy) st.textContent = msg;
+  }
+  function restoreStatus() {
+    const st = $('dcmStatus');
+    if (st && A.summaryText) st.textContent = A.summaryText;
+  }
+
+  // stratified selection for the density target
+  function buildSelection(len, n) {
+    const sel = new Int32Array(Math.min(len, n));
+    if (n >= len) {
+      for (let i = 0; i < len; i++) sel[i] = i;
+      return sel;
+    }
+    const g = len / n;
+    for (let i = 0; i < n; i++) {
+      const base = Math.floor(i * g);
+      const j = base + ((Math.random() * g) | 0);
+      sel[i] = j < len ? j : len - 1;
+    }
+    return sel;
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function rotMat(rx, ry, rz) {
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry),
+      cz = Math.cos(rz), sz = Math.sin(rz);
+    // R = Rz * Ry * Rx
+    return [
+      cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx,
+      sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+      -sy, cy * sx, cy * cx
+    ];
+  }
+
+  function renderCloud() {
+    const c = A.cctx;
+    const t0 = performance.now();
+    const img = A.imgData;
+    const data = A.imgU8;
+    // clear
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = 4; data[i + 1] = 6; data[i + 2] = 12; data[i + 3] = 255;
+    }
+    const R = rotMat(A.rx, A.ry, A.rz);
+    const f = 3.2; // perspective distance (world units)
+    const bright = A.brightness;
+    const size = A.pointSize;
+    const scaleBase = 340; // px per world unit reference
+    let anyDrawn = 0;
+
+    if (!A.bounds) { c.putImageData(img, 0, 0); updateCloudStats(); return; }
+    const bcx = A.bounds.cx, bcy = A.bounds.cy, bcz = A.bounds.cz;
+    for (let si = 0; si < A.series.length; si++) {
+      if (!A.show[si]) continue;
+      const P = A.particles[si];
+      if (!P || !P.count) continue;
+      const rgb = A.colorMode === 'series' ? PALETTE_RGB[si % PALETTE_RGB.length] : null;
+      const worldScale = scaleBase / A.bounds.size * A.zoom;
+      const pos = P.pos, val = P.val, n = P.count;
+      if (!P.sel || P.selN !== A.density || P.selCount !== n) {
+        P.sel = n > A.density ? buildSelection(n, A.density) : null;
+        P.selN = A.density; P.selCount = n;
+      }
+      const sel = P.sel;
+      const m = sel ? sel.length : n;
+      for (let q = 0; q < m; q++) {
+        const idx = sel ? sel[q] * 3 : q * 3;
+        const x = pos[idx] - bcx, y = pos[idx + 1] - bcy, z = pos[idx + 2] - bcz;
+        // rotate: R * v
+        const X = R[0] * x + R[1] * y + R[2] * z;
+        const Y = R[3] * x + R[4] * y + R[5] * z;
+        const Z = R[6] * x + R[7] * y + R[8] * z;
+        const zn = Z * worldScale / 340;
+        const pf = f / (f - zn);
+        if (pf <= 0.05 || pf > 6) continue;
+        const px = (W / 2 + X * pf * worldScale) | 0;
+        const py = (H / 2 - Y * pf * worldScale) | 0;
+        if (px < 0 || px >= W || py < 0 || py >= H) continue;
+        const depth = zn > 0.55 ? 1.25 : (zn < -0.55 ? 0.35 : 0.78 + zn * 0.85); // nearer brighter
+        let v = val[q] * bright * depth * 0.34;
+        if (v <= 0.02) continue;
+        let r, g, b;
+        if (rgb) {
+          const k = 0.18 + 0.82 * v;
+          r = rgb[0] * k; g = rgb[1] * k; b = rgb[2] * k;
+        } else {
+          // intensity colormap: dark blue → cyan → white/yellow
+          const t = Math.min(1, v);
+          r = 255 * Math.min(1, Math.max(0, t * 1.6 - 0.35));
+          g = 255 * Math.min(1, 0.35 + t * 0.9);
+          b = 255 * Math.min(1, 0.85 - t * 0.45);
+        }
+        const di = (py * W + px) * 4;
+        if (size === 1) {
+          data[di] = Math.min(255, data[di] + r);
+          data[di + 1] = Math.min(255, data[di + 1] + g);
+          data[di + 2] = Math.min(255, data[di + 2] + b);
+        } else {
+          const half = (size - 1) >> 1;
+          for (let dy = -half; dy <= size - 1 - half; dy++) {
+            const yy = py + dy;
+            if (yy < 0 || yy >= H) continue;
+            const rowBase = yy * W;
+            for (let dx = -half; dx <= size - 1 - half; dx++) {
+              const xx = px + dx;
+              if (xx < 0 || xx >= W) continue;
+              const dj = (rowBase + xx) * 4;
+              data[dj] = Math.min(255, data[dj] + r);
+              data[dj + 1] = Math.min(255, data[dj + 1] + g);
+              data[dj + 2] = Math.min(255, data[dj + 2] + b);
+            }
+          }
+        }
+        anyDrawn++;
+      }
+    }
+    c.putImageData(img, 0, 0);
+    A.renderMs = performance.now() - t0;
+    A.lastCloudCount = anyDrawn;
+    drawAxes(c);
+    updateCloudStats();
+  }
+
+  function drawAxes(c) {
+    const R = rotMat(A.rx, A.ry, A.rz);
+    const f = 3.2;
+    const orgx = W / 2, orgy = H / 2;
+    const L = 56;
+    const axes = [
+      [R[0], R[3], R[6], '#ff7a59', 'X'],
+      [R[1], R[4], R[7], '#7bd88f', 'Y'],
+      [R[2], R[5], R[8], '#4fd1e8', 'Z']
+    ];
+    c.save();
+    c.lineWidth = 1.6;
+    for (const ax of axes) {
+      const pf = f / (f + 0.55);
+      const ex = orgx + ax[0] * pf * L, ey = orgy - ax[1] * pf * L;
+      c.strokeStyle = ax[3];
+      c.globalAlpha = 0.85;
+      c.beginPath(); c.moveTo(orgx, orgy); c.lineTo(ex, ey); c.stroke();
+      c.fillStyle = ax[3];
+      c.font = '11px ui-monospace,monospace';
+      c.fillText(ax[4], ex + 4, ey + 4);
+    }
+    c.restore();
+  }
+
+  function updateCloudStats() {
+    const el = $('dcmCloudInfo');
+    if (el) el.textContent = A.lastCloudCount + ' pts · ' + A.renderMs.toFixed(1) + ' ms/frame';
+  }
+
+  // ---------------------------------------------------------------- slice view
+  function ensureOff(si) {
+    const s = A.series[si];
+    if (!A.off[si]) {
+      const cv = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
+      cv.width = s.slices[0].cols; cv.height = s.slices[0].rows;
+      A.off[si] = cv;
+    }
+    return A.off[si];
+  }
+
+  function renderSlice() {
+    const si = A.active;
+    const s = A.series[si];
+    const c = A.cctx;
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    if (!s) { drawEmpty('Load a DICOM ZIP or .dcm files'); return; }
+    const i = Math.min(A.sliceIdx, s.slices.length - 1);
+    const sl = s.slices[i];
+    const lut = A.lut[si] || buildLut(si);
+    const off = ensureOff(si);
+    const octx = off.getContext('2d');
+    const im = octx.createImageData(sl.cols, sl.rows);
+    const d = im.data;
+    const px = sl.pixels;
+    for (let k = 0; k < px.length; k++) {
+      const v = lut[px[k] & 0xFFFF];
+      const o = k * 4;
+      d[o] = v; d[o + 1] = v; d[o + 2] = v; d[o + 3] = 255;
+    }
+    octx.putImageData(im, 0, 0);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    const sc = Math.min(W / sl.cols, H / sl.rows) * 0.94;
+    const dw = sl.cols * sc, dh = sl.rows * sc;
+    c.drawImage(off, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    // crosshair
+    c.strokeStyle = 'rgba(255,209,102,0.35)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(W / 2, 0); c.lineTo(W / 2, H);
+    c.moveTo(0, H / 2); c.lineTo(W, H / 2);
+    c.stroke();
+    // labels
+    c.fillStyle = '#ffd166';
+    c.font = '13px ui-monospace,monospace';
+    c.fillText(s.desc, 12, 22);
+    c.fillStyle = '#7f8db0';
+    c.fillText('slice ' + (i + 1) + '/' + s.slices.length + (sl.instance !== null ? ' · inst ' + sl.instance : '') +
+      ' · ' + sl.cols + '×' + sl.rows + ' · ' + (sl.psCol).toFixed(2) + 'mm', 12, 40);
+    const win = A.win[si];
+    c.fillText('WW ' + win.ww.toFixed(0) + ' · WL ' + win.wc.toFixed(0) + (win.useAuto ? ' (auto)' : ' (file)'), 12, 58);
+    c.fillText('z = ' + (sl.zPos !== null && sl.zPos !== undefined ? sl.zPos.toFixed(1) + ' mm' : 'n/a'), 12, 76);
+    // series color chip
+    c.fillStyle = PALETTE[si % PALETTE.length];
+    c.fillRect(W - 26, 12, 14, 14);
+    updateSliceSlider();
+  }
+
+  function drawEmpty(msg) {
+    const c = A.cctx;
+    c.fillStyle = '#7f8db0';
+    c.font = '16px ui-monospace,monospace';
+    c.fillText(msg, W / 2 - msg.length * 4.6, H / 2);
+  }
+
+  function updateSliceSlider() {
+    const s = A.series[A.active];
+    const sl = $('dcmSliceSlider'), sv = $('dcmSliceVal');
+    if (s && sl) {
+      sl.max = s.slices.length - 1;
+      sl.value = Math.min(A.sliceIdx, s.slices.length - 1);
+      if (sv) sv.textContent = (A.sliceIdx + 1) + '/' + s.slices.length;
+    }
+  }
+
+  // ---------------------------------------------------------------- inspector
+  function updateInspector() {
+    const box = $('dcmInfoBody');
+    if (!box) return;
+    const st = A.stats || { parsed: 0, failed: 0, transferSyntaxes: {}, errors: [] };
+    const tsKeys = Object.keys(st.transferSyntaxes || {});
+    let h = '';
+    h += '<div class="dcm-ih">Ingest summary</div>';
+    if (st.studyUid) {
+      h += '<div class="dcm-kv"><span>Study</span><b style="font-size:10px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.studyDesc || '') + '</b></div>';
+      h += '<div class="dcm-kv" style="font-size:10px;color:#7f8db0"><span>' + esc(st.studyUid) + '</span></div>';
+    }
+    h += '<div class="dcm-kv"><span>DICOM Part-10 files parsed</span><b>' + st.parsed + '</b></div>';
+    h += '<div class="dcm-kv"><span>Non-DICOM entries skipped</span><b>' + (st.failed || 0) + '</b></div>';
+    h += '<div class="dcm-kv"><span>Pixel decodes succeeded</span><b>' + (st.withPixels || 0) + '</b></div>';
+    h += '<div class="dcm-kv"><span>Decode failures</span><b>' + (st.decodeErrors || 0) + '</b></div>';
+    h += '<div class="dcm-kv"><span>Transfer syntaxes seen</span><b>' + tsKeys.length + '</b></div>';
+    h += '<div class="dcm-tslist">';
+    for (const k of tsKeys) {
+      h += '<div>' + (E.TS_NAMES[k] || k) + ' <span style="color:#7f8db0">(' + k + ') ×' + st.transferSyntaxes[k] + '</span></div>';
+    }
+    h += '</div>';
+    if (st.errors && st.errors.length) {
+      h += '<div class="dcm-ih" style="margin-top:8px">Warnings (first ' + st.errors.length + ')</div>';
+      h += '<div class="dcm-log">' + st.errors.map(function (e) { return '<div>' + esc(e) + '</div>'; }).join('') + '</div>';
+    }
+    h += '<div class="dcm-ih" style="margin-top:10px">Series (sorted by geometry)</div>';
+    A.series.forEach(function (s, si) {
+      const sl0 = s.slices[0];
+      h += '<div class="dcm-ser' + (si === A.active ? ' on' : '') + '" data-si="' + si + '">';
+      h += '<div style="display:flex;align-items:center;gap:6px"><span class="dcm-dot" style="background:' + PALETTE[si % PALETTE.length] + '"></span><b>' + esc(s.desc) + '</b></div>';
+      h += '<div class="dcm-sermeta">' + s.slices.length + ' slices · ' + sl0.cols + '×' + sl0.rows +
+        ' · spacing ' + s.spacing.toFixed(2) + ' mm · order: ' + s.orderInfo +
+        (s.repetitionTime ? ' · TR ' + s.repetitionTime.toFixed(1) : '') +
+        (s.echoTime ? ' · TE ' + s.echoTime.toFixed(1) : '') +
+        ' · ' + (sl0.ts ? (E.TS_NAMES[sl0.ts] || sl0.ts) : '') + '</div>';
+      h += '</div>';
+    });
+    box.innerHTML = h;
+    box.querySelectorAll('.dcm-ser').forEach(function (el) {
+      el.addEventListener('click', function () {
+        const si = +el.getAttribute('data-si');
+        A.active = si; A.sliceIdx = 0;
+        A.view = 'slice';
+        syncViewButtons();
+        renderSlice();
+        updateInspector();
+      });
+    });
+  }
+  function esc(s) {
+    return String(s).replace(/[<>&]/g, function (c) { return c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&amp;'; });
+  }
+
+  // ---------------------------------------------------------------- UI wiring
+  function refreshSeriesList() {
+    const box = $('dcmSeriesList');
+    if (!box) return;
+    let h = '';
+    A.series.forEach(function (s, si) {
+      const sl0 = s.slices[0];
+      h += '<div class="dcm-ser' + (si === A.active ? ' on' : '') + '" data-si="' + si + '">' +
+        '<div style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-show="' + si + '" ' + (A.show[si] ? 'checked="checked"' : '') + ' title="show in cloud"/>' +
+        '<span class="dcm-dot" style="background:' + PALETTE[si % PALETTE.length] + '"></span>' +
+        '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.desc) + '</span></div>' +
+        '<div class="dcm-sermeta">' + s.slices.length + ' sl · ' + sl0.cols + '×' + sl0.rows + ' · ' + s.spacing.toFixed(2) + 'mm · ' + fmtN(A.particles[si] ? A.particles[si].count : 0) + ' pts</div>' +
+        '</div>';
+    });
+    box.innerHTML = h || '<div style="color:#7f8db0;font-size:12px">No series loaded</div>';
+    box.querySelectorAll('.dcm-ser').forEach(function (el) {
+      el.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-show') !== null) return;
+        const si = +el.getAttribute('data-si');
+        A.active = si; A.sliceIdx = 0;
+        if (A.view === 'info') { A.view = 'slice'; syncViewButtons(); }
+        renderSlice();
+        refreshSeriesList();
+        updateInspector();
+      });
+    });
+    box.querySelectorAll('input[data-show]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        A.show[+el.getAttribute('data-show')] = el.checked;
+        A.cloudDirty = true;
+      });
+    });
+  }
+
+  function refreshWinSliders() {
+    const si = A.active;
+    const win = A.win[si];
+    if (!win) return;
+    const sl = $('dcmWW'), sv = $('dcmWWv'), cl = $('dcmWL'), cv = $('dcmWLv');
+    if (sl) { sl.value = win.ww; } if (sv) sv.textContent = win.ww.toFixed(0);
+    if (cl) { cl.value = win.wc; } if (cv) cv.textContent = win.wc.toFixed(0);
+  }
+
+  function refreshCloudSliders() {
+    const d = $('dcmDensity'), dv = $('dcmDensityV');
+    if (d) d.value = A.density; if (dv) dv.textContent = fmtN(A.density);
+    const t = $('dcmThr'), tv = $('dcmThrV');
+    if (t) t.value = A.threshold; if (tv) tv.textContent = A.threshold.toFixed(2);
+    const ps = $('dcmPs'), psv = $('dcmPsV');
+    if (ps) ps.value = A.pointSize; if (psv) psv.textContent = String(A.pointSize);
+    const br = $('dcmBr'), brv = $('dcmBrV');
+    if (br) br.value = A.brightness; if (brv) brv.textContent = A.brightness.toFixed(2);
+    function degOf(rad) {
+      let d = (rad * 180 / Math.PI) % 360;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      return d | 0;
+    }
+    for (const [k, id, vid] of [['rx', 'dcmRx', 'dcmRxV'], ['ry', 'dcmRy', 'dcmRyV'], ['rz', 'dcmRz', 'dcmRzV']]) {
+      const el = $(id), vl = $(vid);
+      const d = degOf(A[k]);
+      if (el) el.value = d;
+      if (vl) vl.textContent = d + '°';
+    }
+    for (const [k, id, vid] of [['spinX', 'dcmSx', 'dcmSxV'], ['spinY', 'dcmSy', 'dcmSyV'], ['spinZ', 'dcmSz', 'dcmSzV']]) {
+      const el = $(id), vl = $(vid);
+      if (el) el.value = A[k];
+      if (vl) vl.textContent = (A[k] | 0) + '°';
+    }
+    const z = $('dcmZoom'), zv = $('dcmZoomV');
+    if (z) z.value = A.zoom; if (zv) zv.textContent = A.zoom.toFixed(2) + '×';
+    const sp = $('dcmSpinBtn');
+    if (sp) sp.textContent = A.spinOn ? 'SPIN: ON' : 'SPIN: OFF';
+  }
+
+  function syncViewButtons() {
+    for (const [v, id] of [['slice', 'dcmViewSlice'], ['cloud', 'dcmViewCloud'], ['info', 'dcmViewInfo']]) {
+      const el = $(id);
+      if (el) el.classList.toggle('on', A.view === v);
+    }
+    const sliceWrap = $('dcmSliceControls');
+    const cloudWrap = $('dcmCloudControls');
+    if (sliceWrap) sliceWrap.style.display = A.view === 'slice' ? 'block' : 'none';
+    if (cloudWrap) cloudWrap.style.display = A.view === 'cloud' ? 'block' : 'none';
+    A.cloudDirty = true;
+    A.sliceDirty = true;
+  }
+
+  function dcmSetView(v) {
+    A.view = v;
+    syncViewButtons();
+    if (v === 'slice') renderSlice();
+    if (v === 'info') updateInspector();
+  }
+
+  // threshold rebuild debounce
+  let thrTimer = null;
+  function queueRebuild() {
+    if (thrTimer) clearTimeout(thrTimer);
+    thrTimer = setTimeout(async function () {
+      await buildAllParticles(false);
+      refreshSeriesList();
+      updateInspector();
+      restoreStatus();
+    }, 140);
+  }
+
+  function initUi() {
+    // canvases
+    const cv = $('dcmCanvas');
+    if (cv) {
+      cv.width = W; cv.height = H;
+      A.cctx = cv.getContext('2d');
+      A.imgData = A.cctx.createImageData(W, H);
+      A.imgU8 = A.imgData.data;
+    }
+    // view buttons
+    const vb = [['dcmViewSlice', 'slice'], ['dcmViewCloud', 'cloud'], ['dcmViewInfo', 'info']];
+    vb.forEach(function (p) { const el = $(p[0]); if (el) el.addEventListener('click', function () { dcmSetView(p[1]); }); });
+    // load button + file input
+    const load = $('dcmLoadBtn');
+    if (load) {
+      load.addEventListener('click', function () {
+        if (!A.fileInput) {
+          A.fileInput = document.createElement('input');
+          A.fileInput.type = 'file';
+          A.fileInput.multiple = true;
+          A.fileInput.accept = '.zip,.dcm,.dicom,.DCM,application/zip,application/octet-stream';
+          A.fileInput.style.display = 'none';
+          A.fileInput.addEventListener('change', function (ev) {
+            const fl = Array.prototype.slice.call(ev.target.files || []);
+            if (fl.length) dcmIngest(fl);
+            A.fileInput.value = '';
+          });
+          const host = $('dcmPanel') || document.body || document.documentElement;
+          host.appendChild(A.fileInput);
+        }
+        A.fileInput.click();
+      });
+    }
+    // drag & drop on the panel
+    const panel = $('dcmPanel');
+    if (panel) {
+      panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      panel.addEventListener('dragover', function (e) { e.preventDefault(); panel.classList.add('dragover'); });
+      panel.addEventListener('dragleave', function () { panel.classList.remove('dragover'); });
+      panel.addEventListener('drop', function (e) {
+        e.preventDefault();
+        panel.classList.remove('dragover');
+        const fl = Array.prototype.slice.call(e.dataTransfer.files || []);
+        if (fl.length) dcmIngest(fl);
+      });
+    }
+    // slice controls
+    const sl = $('dcmSliceSlider');
+    if (sl) sl.addEventListener('input', function () { A.sliceIdx = +sl.value; renderSlice(); });
+    const ww = $('dcmWW'), wl = $('dcmWL');
+    function winChanged() {
+      const win = A.win[A.active];
+      if (!win) return;
+      if (ww) win.ww = +ww.value;
+      if (wl) win.wc = +wl.value;
+      win.useAuto = false;
+      buildLut(A.active);
+      A.lutDirty = true;
+      renderSlice();
+      A.cloudDirty = true;
+      queueRebuild();
+    }
+    if (ww) ww.addEventListener('input', winChanged);
+    if (wl) wl.addEventListener('input', winChanged);
+    const auto = $('dcmWinAuto');
+    if (auto) auto.addEventListener('click', function () {
+      const win = A.win[A.active];
+      if (!win) return;
+      win.ww = win.auto.ww; win.wc = win.auto.wc; win.useAuto = true;
+      buildLut(A.active);
+      refreshWinSliders();
+      renderSlice();
+      A.cloudDirty = true;
+      queueRebuild();
+    });
+    // cloud controls
+    const den = $('dcmDensity');
+    if (den) den.addEventListener('input', function () {
+      A.density = +den.value;
+      const dv = $('dcmDensityV'); if (dv) dv.textContent = fmtN(A.density);
+      A.cloudDirty = true;
+    });
+    const thr = $('dcmThr');
+    if (thr) thr.addEventListener('input', function () {
+      A.threshold = +thr.value;
+      const tv = $('dcmThrV'); if (tv) tv.textContent = A.threshold.toFixed(2);
+      A.cloudDirty = true;
+      queueRebuild();
+    });
+    const ps = $('dcmPs');
+    if (ps) ps.addEventListener('input', function () {
+      A.pointSize = +ps.value;
+      const psv = $('dcmPsV'); if (psv) psv.textContent = String(A.pointSize);
+      A.cloudDirty = true;
+    });
+    const br = $('dcmBr');
+    if (br) br.addEventListener('input', function () {
+      A.brightness = +br.value;
+      const brv = $('dcmBrV'); if (brv) brv.textContent = A.brightness.toFixed(2);
+      A.cloudDirty = true;
+    });
+    for (const [k, id] of [['rx', 'dcmRx'], ['ry', 'dcmRy'], ['rz', 'dcmRz']]) {
+      const el = $(id);
+      if (el) el.addEventListener('input', function () {
+        A[k] = (+el.value) * Math.PI / 180;
+        const vl = $(id + 'V'); if (vl) vl.textContent = (el.value | 0) + '°';
+        A.cloudDirty = true;
+      });
+    }
+    for (const [k, id] of [['spinX', 'dcmSx'], ['spinY', 'dcmSy'], ['spinZ', 'dcmSz']]) {
+      const el = $(id);
+      if (el) el.addEventListener('input', function () {
+        A[k] = +el.value;
+        const vl = $(id + 'V'); if (vl) vl.textContent = (el.value | 0) + '°';
+      });
+    }
+    const sp = $('dcmSpinBtn');
+    if (sp) sp.addEventListener('click', function () { A.spinOn = !A.spinOn; sp.textContent = A.spinOn ? 'SPIN: ON' : 'SPIN: OFF'; });
+    const cm = $('dcmColorMode');
+    if (cm) cm.addEventListener('click', function () {
+      A.colorMode = A.colorMode === 'series' ? 'intensity' : 'series';
+      cm.textContent = 'COLOUR: ' + (A.colorMode === 'series' ? 'SERIES' : 'INTENSITY');
+      A.cloudDirty = true;
+    });
+    const rst = $('dcmResetView');
+    if (rst) rst.addEventListener('click', function () {
+      A.rx = 0.35; A.ry = 0.55; A.rz = 0; A.zoom = 1;
+      refreshCloudSliders();
+      A.cloudDirty = true;
+    });
+    const zz = $('dcmZoom');
+    if (zz) zz.addEventListener('input', function () { A.zoom = +zz.value; const zv = $('dcmZoomV'); if (zv) zv.textContent = A.zoom.toFixed(2) + '×'; A.cloudDirty = true; });
+    // canvas interactions
+    if (cv) {
+      cv.addEventListener('pointerdown', function (e) {
+        cv.setPointerCapture(e.pointerId);
+        A.drag = { x: e.clientX, y: e.clientY };
+        A.dragMode = A.view;
+        e.stopPropagation();
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!A.drag) return;
+        const dx = e.clientX - A.drag.x, dy = e.clientY - A.drag.y;
+        A.drag = { x: e.clientX, y: e.clientY };
+        if (A.view === 'cloud') {
+          A.ry += dx * 0.01;
+          A.rx += dy * 0.01;
+          if (A.rx > 3.1416) A.rx = 3.1416; if (A.rx < -3.1416) A.rx = -3.1416;
+          refreshCloudSliders();
+          A.cloudDirty = true;
+        } else if (A.view === 'slice') {
+          // drag = window/level
+          const win = A.win[A.active];
+          if (win) {
+            win.ww = Math.max(1, win.ww + dx * 2);
+            win.wc = win.wc + dy * 2;
+            win.useAuto = false;
+            buildLut(A.active);
+            refreshWinSliders();
+            A.sliceDirty = true;
+            A.cloudDirty = true;
+            queueRebuild();
+          }
+        }
+      });
+      cv.addEventListener('pointerup', function (e) { A.drag = null; });
+      cv.addEventListener('pointercancel', function () { A.drag = null; });
+      cv.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        if (A.view === 'slice') {
+          const s = A.series[A.active];
+          if (!s) return;
+          A.sliceIdx = Math.max(0, Math.min(s.slices.length - 1, A.sliceIdx + (e.deltaY > 0 ? 1 : -1)));
+          A.sliceDirty = true;
+        } else if (A.view === 'cloud') {
+          A.zoom = Math.max(0.4, Math.min(4, A.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+          const zv = $('dcmZoomV'); if (zv) zv.textContent = A.zoom.toFixed(2) + '×';
+          const z = $('dcmZoom'); if (z) z.value = A.zoom;
+          A.cloudDirty = true;
+        }
+      }, { passive: false });
+      cv.addEventListener('dblclick', function () {
+        if (A.view === 'slice') {
+          const win = A.win[A.active];
+          if (win) { win.ww = win.auto.ww; win.wc = win.auto.wc; win.useAuto = true; buildLut(A.active); refreshWinSliders(); A.sliceDirty = true; }
+        }
+      });
+    }
+    // init spin defaults
+    refreshCloudSliders();
+    syncViewButtons();
+    A.sliceDirty = true;
+    A.t0 = performance.now();
+    requestAnimationFrame(dcmFrame);
+  }
+
+  // ---------------------------------------------------------------- main loop
+  function dcmFrame() {
+    requestAnimationFrame(dcmFrame);
+    if (window.__dcmModeActive !== true) return;
+    if (A.view === 'cloud') {
+      if (A.spinOn && !A.drag) {
+        const dt = 16;
+        if (A.spinX) A.rx += A.spinX * 0.00012 * dt / 16;
+        if (A.spinY) A.ry += A.spinY * 0.00012 * dt / 16;
+        if (A.spinZ) A.rz += A.spinZ * 0.00012 * dt / 16;
+        if (A.spinX || A.spinY || A.spinZ) A.cloudDirty = true;
+        if (A.spinX) { const vl = $('dcmRxV'); if (vl) vl.textContent = ((A.rx * 180 / Math.PI) | 0) + '°'; const el = $('dcmRx'); if (el) el.value = ((A.rx * 180 / Math.PI) % 360 + 360) % 360; }
+        if (A.spinY) { const vl = $('dcmRyV'); if (vl) vl.textContent = ((A.ry * 180 / Math.PI) | 0) + '°'; const el = $('dcmRy'); if (el) el.value = ((A.ry * 180 / Math.PI) % 360 + 360) % 360; }
+        if (A.spinZ) { const vl = $('dcmRzV'); if (vl) vl.textContent = ((A.rz * 180 / Math.PI) | 0) + '°'; const el = $('dcmRz'); if (el) el.value = ((A.rz * 180 / Math.PI) % 360 + 360) % 360; }
+      }
+      if (A.cloudDirty) { renderCloud(); A.cloudDirty = false; }
+    } else if (A.view === 'slice' && A.sliceDirty) {
+      renderSlice();
+      A.sliceDirty = false;
+    }
+    A.frames++;
+    const now = performance.now();
+    if (now - A.t0 >= 800) {
+      A.fps = Math.round(A.frames * 1000 / (now - A.t0));
+      A.frames = 0; A.t0 = now;
+      const el = $('dcmFps');
+      if (el) el.textContent = 'FPS ' + A.fps + (A.view === 'cloud' ? ' · ' + fmtN(A.lastCloudCount || 0) + ' pts drawn' : '');
+    }
+  }
+
+  // ---------------------------------------------------------------- boot
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUi);
+  } else {
+    initUi();
+  }
+})();
+
 ]]></script>
 </svg>
