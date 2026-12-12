@@ -1953,7 +1953,7 @@ function boot(){let ok=true;try{initGL();}catch(err){ok=false;console.error(err)
 // =====================================================================================
 const MP_MAX=5,SIG_URL='https://ntfy.sh',SIG_PFX='pfps-',ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],RLET='BCDFGHJKLMNPQRSTVWXZ';
 const MPK=Object.keys(ARCH),MPKI={};MPK.forEach((k,i)=>MPKI[k]=i);
-const MP={dbg:{offers:0,sent:0,answer:0,ice:'-'},dbgText(){const d=this.dbg;return['RELAY ntfy.sh: '+(SIG.sseOk>0?'CONNECTED':SIG.sseOk<0?'UNREACHABLE (blocked?)':'connecting…')+' · POST: '+(SIG.post||'…'),this.role==='host'?'OFFERS FROM GUESTS: '+d.offers:'OFFER SENT x'+d.sent+' · HOST ANSWER: '+(d.answer?'RECEIVED':'waiting…'),'DIRECT P2P LINK: '+d.ice];},role:'off',_me:null,room:'',id:'',peers:new Map(),evq:[],ui:{open:false,mode:'menu',code:'',msg:''},status:'',tick:0,lastNet:0,lastIn:0,lastSt:0,seq:0,myEid:0,slot:0,names:{},roster:[],curSrc:0,mir:new Map(),lastSnap:0,lastMsg:'',pc:null,dcR:null,dcU:null,sigT:null,
+const MP={dbg:{offers:0,sent:0,answer:0,ice:'-',relay:''},dbgText(){const d=this.dbg;return['RELAY ntfy.sh: '+(SIG.sseOk>0?'CONNECTED':SIG.sseOk<0?'UNREACHABLE (blocked?)':'connecting…')+' · POST: '+(SIG.post||'…'),this.role==='host'?'OFFERS FROM GUESTS: '+d.offers:'OFFER SENT x'+d.sent+' · HOST ANSWER: '+(d.answer?'RECEIVED':'waiting…'),'DIRECT P2P LINK: '+d.ice+(d.relay?' · RELAY: '+d.relay:'')];},role:'off',_me:null,room:'',id:'',peers:new Map(),evq:[],ui:{open:false,mode:'menu',code:'',msg:''},status:'',tick:0,lastNet:0,lastIn:0,lastSt:0,seq:0,myEid:0,slot:0,names:{},roster:[],curSrc:0,mir:new Map(),lastSnap:0,lastMsg:'',pc:null,dcR:null,dcU:null,sigT:null,
  get me(){return this._me||PL;},
  list(){const a=[this.me];for(const p of this.peers.values())if(p.ent&&!p.ent.kill)a.push(p.ent);return a;},
  alive(){return this.list().filter(e=>!e.Pl.dead);},
@@ -1975,6 +1975,22 @@ function slim(sdp){let L=sdp.split('\r\n').filter(l=>!(l.startsWith('a=candidate
  if(L.join('\r\n').length>3300)L=L.filter(l=>!(l.startsWith('a=candidate')&&(l.split(' ')[4]||'').includes(':')));
  return L.join('\r\n');}
 const rid=n=>{let s='';for(let i=0;i<n;i++)s+=RLET[(Math.random()*RLET.length)|0];return s;};
+// ---------- RELAY FALLBACK: tiny MQTT-over-WebSocket client (public brokers) used when direct P2P is blocked (4G / CGNAT / strict NAT) ----------
+const MQ_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/'];
+const mqEnc=t=>new TextEncoder().encode(t),mqDec=u=>new TextDecoder().decode(u);
+function mqCat(...a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;}
+function mqStr(t){const b=mqEnc(t);return mqCat(Uint8Array.of(b.length>>8,b.length&255),b);}
+function mqPkt(h,body){const l=[];let n=body.length;do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;l.push(b);}while(n>0);const o=new Uint8Array(1+l.length+body.length);o[0]=h;o.set(l,1);o.set(body,1+l.length);return o;}
+function mqOpen(url,ms){return new Promise((res,rej)=>{let ws;try{ws=new WebSocket(url,'mqtt');}catch(e){return rej(e);}ws.binaryType='arraybuffer';
+ const to=setTimeout(()=>{try{ws.close();}catch(_){}rej(new Error('timeout'));},ms||5000);
+ const q={ws,url,on:null,pid:1,pi:0,pub(t,u8){if(ws.readyState===1)ws.send(mqPkt(0x30,mqCat(mqStr(t),u8)));},sub(t){ws.send(mqPkt(0x82,mqCat(Uint8Array.of(0,q.pid++),mqStr(t),Uint8Array.of(0))));},close(){clearInterval(q.pi);try{ws.close();}catch(_){}}};
+ ws.onopen=()=>ws.send(mqPkt(0x10,mqCat(Uint8Array.of(0,4,77,81,84,84,4,2,0,30),mqStr('pf'+rid(8)))));
+ ws.onmessage=e=>{const u=q.buf&&q.buf.length?mqCat(q.buf,new Uint8Array(e.data)):new Uint8Array(e.data);let o=0;while(o<u.length){const t=u[o]>>4;let m=1,len=0,i=o+1,b=0,ok=false;while(i<u.length){b=u[i++];len+=(b&127)*m;m*=128;if(!(b&128)){ok=true;break;}}if(!ok||i+len>u.length)break;const end=i+len;
+   if(t===2){clearTimeout(to);q.pi=setInterval(()=>{if(ws.readyState===1)ws.send(Uint8Array.of(0xC0,0));},20000);res(q);}
+   else if(t===3){const tl=(u[i]<<8)|u[i+1],topic=mqDec(u.subarray(i+2,i+2+tl));let p=i+2+tl;if(((u[o]>>1)&3)>0)p+=2;if(q.on)q.on(topic,u.slice(p,end));}
+   o=end;}q.buf=u.slice(o);};
+ ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'));};});}
+async function mqAny(){for(const u of MQ_URLS){try{return await mqOpen(u,5000);}catch(_){}}throw new Error('no broker');}
 const mpMsg=t=>{MP.ui.msg=t;};
 // ---------- send helpers ----------
 function sendR(dc,o){try{if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}catch(_){}}
@@ -1984,13 +2000,13 @@ MP.evAll=function(o){this.evq.push(o);};
 // =====================================================================================
 // HOST
 // =====================================================================================
-MP.host=function(){if(this.role!=='off')this.stop();this._me=PL;this.role='host';this.room=rid(5);this.id='H';this.peers.clear();this.dbg={offers:0,sent:0,answer:0,ice:'-'};this.ui.mode='host';this.status='HOSTING '+this.room;
- SIG.open(this.room,m=>hostSig(m));this.lastMsg='';mpMsg('WAITING FOR PLAYERS · SHARE THE CODE OR LINK');if(!G.started)startGame();};
+MP.host=function(){if(this.role!=='off')this.stop();this._me=PL;this.role='host';this.room=rid(5);this.id='H';this.peers.clear();this.dbg={offers:0,sent:0,answer:0,ice:'-',relay:'…'};this.ui.mode='host';this.status='HOSTING '+this.room;
+ SIG.open(this.room,m=>hostSig(m));this.lastMsg='';mqAny().then(q=>{if(this.role!=='host'){q.close();return;}this.mq=q;q.sub('pfps/v1/'+this.room+'/g');q.on=(t,u8)=>hostRelayRecv(u8);this.dbg.relay='READY';}).catch(()=>{this.dbg.relay='UNAVAILABLE';});mpMsg('WAITING FOR PLAYERS · SHARE THE CODE OR LINK');if(!G.started)startGame();};
 function hostSig(m){if(m.t!=='offer'||m.to!=='H')return;let p=MP.peers.get(m.from);
  if(p){if(p.answer)SIG.send({t:'answer',to:m.from,sdp:p.answer});return;}
  if(MP.peers.size>=MP_MAX-1){SIG.send({t:'full',to:m.from});return;}
  const pc=new RTCPeerConnection({iceServers:ICE});p={pid:m.from,pc,dcR:null,dcU:null,ent:null,ready:false,last:performance.now(),inp:null,answer:null,slot:0,name:'',acd:0,fcd:0};MP.peers.set(m.from,p);
- pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='r'){p.dcR=ch;ch.onmessage=ev=>hostRecv(p,ev.data);ch.onclose=()=>hostDrop(p);}else{p.dcU=ch;ch.binaryType='arraybuffer';ch.onmessage=ev=>hostRecv(p,ev.data);}};
+ pc.ondatachannel=e=>{if(p.relay)return;const ch=e.channel;if(ch.label==='r'){p.dcR=ch;ch.onmessage=ev=>hostRecv(p,ev.data);ch.onclose=()=>hostDrop(p);}else{p.dcU=ch;ch.binaryType='arraybuffer';ch.onmessage=ev=>hostRecv(p,ev.data);}};
  MP.dbg.offers++;pc.oniceconnectionstatechange=()=>{MP.dbg.ice=pc.iceConnectionState;};pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')hostDrop(p);};
  (async()=>{try{await pc.setRemoteDescription({type:'offer',sdp:m.sdp});const a=await pc.createAnswer();await pc.setLocalDescription(a);await iceDone(pc);p.answer=slim(pc.localDescription.sdp);SIG.send({t:'answer',to:m.from,sdp:p.answer});}catch(e){console.warn('host sdp',e);hostDrop(p);}})();}
 function freeSlot(){const used=new Set();for(const p of MP.peers.values())if(p.ent)used.add(p.slot);for(let s=1;s<MP_MAX;s++)if(!used.has(s))return s;return 0;}
@@ -2056,12 +2072,12 @@ MP.remoteSys=function(dt){if(this.role!=='host')return;for(const p of this.peers
 // GUEST
 // =====================================================================================
 MP.join=function(code){code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(code.length<5){mpMsg('ENTER THE 5-LETTER CODE');return;}
- if(this.role!=='off')this.stop();this._me=PL;this.role='guest';this.room=code;this.id=rid(6);this.ui.mode='join';this.dbg={offers:0,sent:0,answer:0,ice:'-'};mpMsg('CONNECTING TO '+code+'…');this.status='JOINING '+code;
- const pc=this.pc=new RTCPeerConnection({iceServers:ICE});const dcR=this.dcR=pc.createDataChannel('r');pc.oniceconnectionstatechange=()=>{MP.dbg.ice=pc.iceConnectionState;};const dcU=this.dcU=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});dcU.binaryType='arraybuffer';
- dcR.onopen=()=>{clearInterval(this.sigT);sendR(dcR,{t:'hello',name:'P'+((Math.random()*90+10)|0),god:G.god?1:0});mpMsg('CONNECTED · WAITING FOR WELCOME');};
- dcR.onmessage=e=>guestRecv(e.data);dcU.onmessage=e=>guestRecvBin(e.data);dcR.onclose=()=>{if(this.role==='guest'){mpMsg('HOST DISCONNECTED');this.stop();}};
+ if(this.role!=='off')this.stop();this._me=PL;this.role='guest';this.room=code;this.id=rid(6);this.ui.mode='join';this.dbg={offers:0,sent:0,answer:0,ice:'-',relay:''};this.relay=false;mpMsg('CONNECTING TO '+code+'…');this.status='JOINING '+code;
+ const pc=this.pc=new RTCPeerConnection({iceServers:ICE});const dcR=this.dcR=pc.createDataChannel('r');pc.oniceconnectionstatechange=()=>{MP.dbg.ice=pc.iceConnectionState;if(pc.iceConnectionState==='failed')MP.useRelay();};clearTimeout(this.relayT);this.relayT=setTimeout(()=>MP.useRelay(),5000);const dcU=this.dcU=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});dcU.binaryType='arraybuffer';
+ dcR.onopen=()=>{if(this.relay)return;clearInterval(this.sigT);sendR(dcR,{t:'hello',name:'P'+((Math.random()*90+10)|0),god:G.god?1:0});mpMsg('CONNECTED · WAITING FOR WELCOME');};
+ dcR.onmessage=e=>guestRecv(e.data);dcU.onmessage=e=>guestRecvBin(e.data);dcR.onclose=()=>{if(this.role==='guest'&&!this.relay){mpMsg('HOST DISCONNECTED');this.stop();}};
  SIG.open(code,m=>{if(m.t==='answer'&&m.to===this.id&&pc.signalingState==='have-local-offer'){MP.dbg.answer=1;pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{});}else if(m.t==='full'&&m.to===this.id){mpMsg('ROOM FULL (5/5)');this.stop();}});
- (async()=>{try{const o=await pc.createOffer();await pc.setLocalDescription(o);await iceDone(pc);let sdp=slim(pc.localDescription.sdp);const send=()=>{if(this.role!=='guest')return;MP.dbg.sent++;SIG.send({t:'offer',from:this.id,to:'H',sdp});};send();let n=0;this.sigT=setInterval(()=>{if(++n>6){clearInterval(this.sigT);if(!this.myEid){mpMsg(MP.dbg.answer?'HOST ANSWERED BUT DIRECT LINK BLOCKED (NAT) · SEE STATUS BELOW':'NO ANSWER VIA ntfy.sh · CHECK CODE · HOST PANEL OPEN? · SEE STATUS');}return;}send();},4000);}catch(e){mpMsg('WEBRTC ERROR');console.warn(e);}})();};
+ (async()=>{try{const o=await pc.createOffer();await pc.setLocalDescription(o);await iceDone(pc);let sdp=slim(pc.localDescription.sdp);const send=()=>{if(this.role!=='guest')return;MP.dbg.sent++;SIG.send({t:'offer',from:this.id,to:'H',sdp});};send();let n=0;this.sigT=setInterval(()=>{if(++n>6){clearInterval(this.sigT);if(!this.myEid&&!this.relay){mpMsg(MP.dbg.answer?'HOST ANSWERED BUT DIRECT LINK BLOCKED (NAT) · SEE STATUS BELOW':'NO ANSWER VIA ntfy.sh · CHECK CODE · HOST PANEL OPEN? · SEE STATUS');}return;}send();},4000);}catch(e){mpMsg('WEBRTC ERROR');console.warn(e);}})();};
 function guestRecv(d){let m;try{m=JSON.parse(d);}catch(_){return;}MP.lastSnap=performance.now();
  if(m.t==='welcome'){MP.myEid=m.eid;MP.slot=m.slot;MP.keys=m.k;world.ents.forEach(e=>{if(e!==PL)e.kill=true;});world.sweep();MP.mir.clear();world.n=1e7;
   G.god=!!m.god;setSuit(m.slot%3);PL.T.x=m.x;PL.T.y=m.y;PL.T.z=m.z;PL.T.vx=PL.T.vz=PL.T.vy=0;if(m.cp)G.cp=m.cp;G.wave=m.wave||0;
@@ -2085,6 +2101,22 @@ function guestEv(v){
  else if(v.t==='gb'){const e=MP.mir.get(v.id);if(e&&!e.kill)MPG.gore(e,v.big,v.cols);}
  else if(v.t==='sx'){MPG.sfx(v.k,v.p,v.v);}
  else if(v.t==='msg'){G.msg=v.m;G.msgT=2.4;}}
+// relay glue ---------------------------------------------------------------------------------
+function hostRelayRecv(u8){const il=u8[0],id=mqDec(u8.subarray(1,1+il)),str=mqDec(u8.subarray(1+il)),q=MP.mq;if(!q)return;let p=MP.peers.get(id);
+ if(p&&!p.relay&&p.dcR&&p.dcR.readyState==='open')return;
+ const base='pfps/v1/'+MP.room+'/h/'+id;
+ if(!p){if(MP.peers.size>=MP_MAX-1){q.pub(base,mqCat(Uint8Array.of(0),mqEnc(JSON.stringify({t:'full'}))));return;}p={pid:id,pc:null,dcR:null,dcU:null,ent:null,ready:false,last:performance.now(),inp:null,answer:null,slot:0,name:'',acd:0,fcd:0};MP.peers.set(id,p);}
+ if(!p.relay){p.relay=true;let lu=0;p.dcR={readyState:'open',bufferedAmount:0,send:s=>q.pub(base,mqCat(Uint8Array.of(0),mqEnc(s)))};
+  p.dcU={readyState:'open',bufferedAmount:0,send:b=>{const n=performance.now();if(n-lu<95)return;lu=n;q.pub(base,mqCat(Uint8Array.of(1),new Uint8Array(b)));}};MP.dbg.offers++;}
+ hostRecv(p,str);}
+MP.useRelay=function(){if(this.relay||this.role!=='guest'||this.myEid)return;this.relay=true;this.dbg.relay='CONNECTING…';mpMsg('DIRECT LINK BLOCKED · SWITCHING TO RELAY…');
+ mqAny().then(q=>{if(this.role!=='guest'){q.close();return;}this.mq=q;const base='pfps/v1/'+this.room,me=this.id;q.sub(base+'/h/'+me);
+  q.on=(t,u8)=>{const k=u8[0],d=u8.slice(1);if(k===0)guestRecv(mqDec(d));else guestRecvBin(d.buffer);};
+  const enc=s=>{const idb=mqEnc(me),sb=mqEnc(s),o=new Uint8Array(1+idb.length+sb.length);o[0]=idb.length;o.set(idb,1);o.set(sb,1+idb.length);return o;};let lu=0;
+  this.dcR={readyState:'open',bufferedAmount:0,send:s=>q.pub(base+'/g',enc(s))};
+  this.dcU={readyState:'open',bufferedAmount:0,send:s=>{const n=performance.now();if(n-lu<66)return;lu=n;q.pub(base+'/g',enc(s));}};
+  this.dbg.relay='ACTIVE';this.dbg.ice='relayed';mpMsg('RELAY CONNECTED · JOINING…');sendR(this.dcR,{t:'hello',name:'P'+((Math.random()*90+10)|0),god:G.god?1:0});
+ }).catch(()=>{this.dbg.relay='NO BROKER REACHABLE';mpMsg('RELAY UNAVAILABLE · NETWORK BLOCKS WEBSOCKETS?');});};
 const MPG={}; // original functions captured before the wrappers go in
 function guestRecvBin(buf){if(!(buf instanceof ArrayBuffer)||MP.role!=='guest'||!MAPD)return;MP.lastSnap=performance.now();const dv=new DataView(buf);let o=3;const seen=new Set();
  while(o<buf.byteLength){const k=dv.getUint8(o);if(k===0)break;
@@ -2123,7 +2155,7 @@ MP.guestSend=function(now){const dc=this.dcU;if(!dc||dc.readyState!=='open'||!th
 // lifecycle / frame pump / install
 // =====================================================================================
 MP.stop=function(){const was=this.role;try{if(this.role==='guest')sendR(this.dcR,{t:'bye'});}catch(_){}
- for(const p of this.peers.values()){try{p.pc.close();}catch(_){}if(p.ent)p.ent.kill=true;}this.peers.clear();try{this.pc&&this.pc.close();}catch(_){}this.pc=this.dcR=this.dcU=null;clearInterval(this.sigT);SIG.close();this.role='off';this.myEid=0;this.roster=[];this.status='';this.evq.length=0;
+ for(const p of this.peers.values()){try{p.pc.close();}catch(_){}if(p.ent)p.ent.kill=true;}this.peers.clear();try{this.pc&&this.pc.close();}catch(_){}try{this.mq&&this.mq.close();}catch(_){}this.mq=null;this.relay=false;clearTimeout(this.relayT);this.pc=this.dcR=this.dcU=null;clearInterval(this.sigT);SIG.close();this.role='off';this.myEid=0;this.roster=[];this.status='';this.evq.length=0;
  if(was==='guest'){for(const e of world.ents)if(e!==PL)e.kill=true;world.sweep();this.mir.clear();world.n=Math.max(world.n,1000);G.boss=null;G.wave=0;G.kills=0;PL.Pl.dead=false;PL.Hp.hp=PL.Hp.max;this.inLoad=true;try{restart();}finally{this.inLoad=false;}seedLurkers();}
  if(was!=='off'&&this.ui.mode!=='menu'&&!this.ui.msg)mpMsg('DISCONNECTED');this.ui.mode='menu';};
 let mpLast=0;
