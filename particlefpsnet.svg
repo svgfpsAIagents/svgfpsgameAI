@@ -2035,23 +2035,26 @@ const SNAPQ=32767/PI;
 function packRig(e,hostSide){const A=e.AI,al=!!e.Al,n=e.R.rot.length;const pl=!!e.Pl,dead=A?A.dead:(e.Pl?e.Pl.dead:false);return{e,n,pl,al,dead};}
 function writeSnap(guest,view){ // build one binary snapshot for this guest, nearest entities first, under 15 KB
  const gx=guest.ent?guest.ent.T.x:0,gz=guest.ent?guest.ent.T.z:0,cand=[];
+ const SNAPMAX=9000,RNG2=130*130; // NET FIX: smaller datagram (survives lossy phone links), range-culled world
  for(const e of world.ents){if(e.kill||!e.T)continue;
-  if(e.Dr){cand.push({e,k:2,d:(e.T.x-gx)**2+(e.T.z-gz)**2});}
-  else if(e.B&&e.R){if(e===guest.ent)continue;cand.push({e,k:1,d:(e.T.x-gx)**2+(e.T.z-gz)**2});}
-  else if(e.Pk){cand.push({e,k:3,d:(e.T.x-gx)**2+(e.T.z-gz)**2});}}
- cand.sort((a,b)=>a.d-b.d);const buf=new ArrayBuffer(15800),dv=new DataView(buf);let o=0;dv.setUint8(o,1);o+=1;dv.setUint16(o,MP.seq&65535,true);o+=2;
+  const d=(e.T.x-gx)**2+(e.T.z-gz)**2;
+  if(e.B&&e.R&&e.Pl){if(e===guest.ent)continue;cand.push({e,k:1,d:-1});} // PLAYERS (host + other guests): always first, never distance-culled or budget-cut
+  else if(e.Dr){if(d<RNG2*1.6||e===G.boss)cand.push({e,k:2,d});}
+  else if(e.B&&e.R){if(d<RNG2||e===G.boss)cand.push({e,k:1,d:e===G.boss?0:d});}
+  else if(e.Pk){if(d<RNG2)cand.push({e,k:3,d});}}
+ cand.sort((a,b)=>a.d-b.d);const buf=new ArrayBuffer(SNAPMAX),dv=new DataView(buf);let o=0;dv.setUint8(o,1);o+=1;dv.setUint16(o,MP.seq&65535,true);o+=2;
  const PKI={hp:0,en:1,fly:2,blaster:3,ally:4};
  for(const c of cand){const e=c.e,T=e.T;
-  if(c.k===1){const n=e.R.rot.length;if(o+120+n*2>15800)break;const A=e.AI,dead=A?A.dead:(e.Pl?e.Pl.dead:false);
+  if(c.k===1){const n=e.R.rot.length;if(o+120+n*2>SNAPMAX)break;const A=e.AI,dead=A?A.dead:(e.Pl?e.Pl.dead:false);
    dv.setUint8(o,1);dv.setUint32(o+1,e.id,true);dv.setUint8(o+5,MPKI[e.B.key]||0);dv.setUint8(o+6,(dead?1:0)|(e.Pl?2:0)|(e.Al?4:0));
    dv.setFloat32(o+7,T.x,true);dv.setFloat32(o+11,T.y,true);dv.setFloat32(o+15,T.z,true);
    let yw=T.yaw%TAU;if(yw>PI)yw-=TAU;if(yw<-PI)yw+=TAU;dv.setInt16(o+19,Math.round(yw*SNAPQ),true);dv.setUint16(o+21,Math.round(clamp((e.sc||1)*1000,0,65535)),true);
    dv.setInt16(o+23,Math.round(clamp(e.R.dy,-3.9,3.9)*8192),true);dv.setUint8(o+25,Math.round(clamp(e.Hp.fl,0,1)*200));dv.setUint16(o+26,Math.round(clamp(e.Hp.hp,0,65535)),true);
    dv.setUint8(o+28,A?Math.round(clamp(A.dt,0,5)*50):0);dv.setUint8(o+29,n);o+=30;for(let i=0;i<n;i++){dv.setInt16(o,Math.round(clamp(e.R.rot[i],-15.9,15.9)*2048),true);o+=2;}}
-  else if(c.k===2){if(o+40>15800)break;const D=e.Dr;dv.setUint8(o,2);dv.setUint32(o+1,e.id,true);dv.setFloat32(o+5,T.x,true);dv.setFloat32(o+9,T.y,true);dv.setFloat32(o+13,T.z,true);
+  else if(c.k===2){if(o+40>SNAPMAX)break;const D=e.Dr;dv.setUint8(o,2);dv.setUint32(o+1,e.id,true);dv.setFloat32(o+5,T.x,true);dv.setFloat32(o+9,T.y,true);dv.setFloat32(o+13,T.z,true);
    let yw=T.yaw%TAU;if(yw>PI)yw-=TAU;if(yw<-PI)yw+=TAU;dv.setInt16(o+17,Math.round(yw*SNAPQ),true);dv.setInt16(o+19,Math.round(clamp(D.bank||0,-1,1)*30000),true);
    dv.setUint8(o+21,(D.passive?1:0)|(e.AI.dead?2:0)|(D.sd>0?4:0));dv.setUint16(o+22,Math.round(clamp(e.Hp.hp,0,65535)),true);dv.setUint8(o+24,Math.round(clamp(e.Hp.fl,0,1)*200));o+=25;}
-  else{if(o+20>15800)break;dv.setUint8(o,3);dv.setUint32(o+1,e.id,true);dv.setUint8(o+5,PKI[e.Pk.k]||0);dv.setFloat32(o+6,T.x,true);dv.setFloat32(o+10,T.y,true);dv.setFloat32(o+14,T.z,true);o+=18;}}
+  else{if(o+20>SNAPMAX)break;dv.setUint8(o,3);dv.setUint32(o+1,e.id,true);dv.setUint8(o+5,PKI[e.Pk.k]||0);dv.setFloat32(o+6,T.x,true);dv.setFloat32(o+10,T.y,true);dv.setFloat32(o+14,T.z,true);o+=18;}}
  dv.setUint8(o,0);o+=1;return buf.slice(0,o);}
 MP.hostTick=function(dt,now){
  for(const p of [...this.peers.values()]){if(p.ent&&now-p.last>7000)hostDrop(p);}
@@ -2079,11 +2082,12 @@ MP.join=function(code){code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'')
  SIG.open(code,m=>{if(m.t==='answer'&&m.to===this.id&&pc.signalingState==='have-local-offer'){MP.dbg.answer=1;pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{});}else if(m.t==='full'&&m.to===this.id){mpMsg('ROOM FULL (5/5)');this.stop();}});
  (async()=>{try{const o=await pc.createOffer();await pc.setLocalDescription(o);await iceDone(pc);let sdp=slim(pc.localDescription.sdp);const send=()=>{if(this.role!=='guest')return;MP.dbg.sent++;SIG.send({t:'offer',from:this.id,to:'H',sdp});};send();let n=0;this.sigT=setInterval(()=>{if(++n>6){clearInterval(this.sigT);if(!this.myEid&&!this.relay){mpMsg(MP.dbg.answer?'HOST ANSWERED BUT DIRECT LINK BLOCKED (NAT) · SEE STATUS BELOW':'NO ANSWER VIA ntfy.sh · CHECK CODE · HOST PANEL OPEN? · SEE STATUS');}return;}send();},4000);}catch(e){mpMsg('WEBRTC ERROR');console.warn(e);}})();};
 function guestRecv(d){let m;try{m=JSON.parse(d);}catch(_){return;}MP.lastSnap=performance.now();
- if(m.t==='welcome'){MP.myEid=m.eid;MP.slot=m.slot;MP.keys=m.k;world.ents.forEach(e=>{if(e!==PL)e.kill=true;});world.sweep();MP.mir.clear();world.n=1e7;
+ if(m.t==='welcome'){MP.rxSeq=-1;MP.myEid=m.eid;MP.slot=m.slot;MP.keys=m.k;world.ents.forEach(e=>{if(e!==PL)e.kill=true;});world.sweep();MP.mir.clear();world.n=1e7;
   G.god=!!m.god;setSuit(m.slot%3);PL.T.x=m.x;PL.T.y=m.y;PL.T.z=m.z;PL.T.vx=PL.T.vz=PL.T.vy=0;if(m.cp)G.cp=m.cp;G.wave=m.wave||0;
   const fin=()=>{MP.inLoad=false;G.started||startGame();PL.T.x=m.x;PL.T.y=supportAt(m.x,m.z,m.y+1,.5);PL.T.z=m.z;MP.ui.open=false;mpMsg('IN GAME · SLOT '+(m.slot+1));};
   if(G.map!==m.map){MP.inLoad=true;loadMap(m.map);const iv=setInterval(()=>{if(!G.building){clearInterval(iv);setTimeout(fin,80);}},100);}else{MP.inLoad=true;restart();fin();}return;}
  if(m.t==='st'){G.wave=m.w;G.kills=m.k;G.dayT=m.d;if(MAPD&&MAPD.lifts)m.L.forEach((t,i)=>{if(MAPD.lifts[i])MAPD.lifts[i].t=t;});MP.roster=m.r;if(m.cp)G.cp=m.cp;
+  for(const [mid,me2] of [...MP.mir]){if(me2.pl&&!m.r.some(r=>r[0]===mid)){me2.kill=true;MP.mir.delete(mid);}}
   const me=m.r.find(r=>r[0]===MP.myEid);if(me){PL.Hp.max=me[3];if(!PL.Pl.dead)PL.Hp.hp=me[2];}
   if(m.b){const e=MP.mir.get(m.b[0]);G.boss=e&&!e.kill?e:null;}else G.boss=null;
   if(m.m){G.msg=m.msg=m.m;G.msgT=2.4;}
@@ -2119,7 +2123,8 @@ MP.useRelay=function(){if(this.relay||this.role!=='guest'||this.myEid)return;thi
  }).catch(()=>{this.dbg.relay='NO BROKER REACHABLE';mpMsg('RELAY UNAVAILABLE · NETWORK BLOCKS WEBSOCKETS?');});};
 const MPG={}; // original functions captured before the wrappers go in
 function guestRecvBin(buf){if(!(buf instanceof ArrayBuffer)||MP.role!=='guest'||!MAPD)return;MP.lastSnap=performance.now();const dv=new DataView(buf);let o=3;const seen=new Set();
- while(o<buf.byteLength){const k=dv.getUint8(o);if(k===0)break;
+ if(buf.byteLength<3)return;{const sq=dv.getUint16(1,true);if(MP.rxSeq>=0){const dd=(sq-MP.rxSeq)&65535;if(dd===0||dd>32768)return;}MP.rxSeq=sq;}
+ try{while(o<buf.byteLength){const k=dv.getUint8(o);if(k===0)break;
   if(k===1){const id=dv.getUint32(o+1,true),key=MPK[dv.getUint8(o+5)],fl=dv.getUint8(o+6),n=dv.getUint8(o+29);let e=MP.mir.get(id);
    if(!e||e.kill){const isAl=!!(fl&4),NBn=isAl?ANB:NB;e={T:{x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0},R:{rot:new Float32Array(NBn*3),dy:0,W:new Float32Array(NBn*12)},B:{key},sc:1,Hp:{hp:1,max:ARCH[key]?ARCH[key].hp:100,fl:0},mir:{rt:new Float32Array(NBn*3),first:true,kind:isAl?'ally':'rig'}};
     if(!(fl&2)&&!isAl)e.AI={dead:false,stun:0,hurtT:0,dt:0,wu:0,burst:0,att:0,lurkAmt:0,seed:id*.7,ph:0,amp:0};if(fl&2)e.pl=1;if(isAl)e.Al={fade:0};
@@ -2134,11 +2139,11 @@ function guestRecvBin(buf){if(!(buf instanceof ArrayBuffer)||MP.role!=='guest'||
   else if(k===3){const id=dv.getUint32(o+1,true);let e=MP.mir.get(id);const kk=['hp','en','fly','blaster','ally'][dv.getUint8(o+5)];
    if(!e||e.kill){e={T:{x:0,y:0,z:0},Pk:{k:kk,b:Math.random()*6},mir:{kind:'pk'}};e.id=id;world.ents.push(e);MP.mir.set(id,e);}
    e.T.x=dv.getFloat32(o+6,true);e.T.y=dv.getFloat32(o+10,true);e.T.z=dv.getFloat32(o+14,true);e.mir.seen=performance.now();o+=18;}
-  else break;}}
+  else break;}}catch(_){}}
 // per-frame guest systems -----------------------------------------------------------------
 function solveMirror(e){const k=e.B.key;if(e.mir.kind==='ally')solveC(e,ALLY_BN);else if(k==='ravager')solveB(e);else if(k==='triffid')solveC(e,TRIFFID_BN);else if(k==='reaver'||k==='reaverBoss')solveC(e,REAVER_BN);else solve(e);}
 MP.mirrorSys=function(dt){const now=performance.now(),k=min(1,dt*16);for(const e of world.ents){const m=e.mir;if(!m||e.kill)continue;
-  if(now-m.seen>700){e.kill=true;MP.mir.delete(e.id);continue;}
+  if(now-m.seen>(e.pl?5000:1200)){e.kill=true;MP.mir.delete(e.id);continue;}
   if(m.kind==='pk'){e.Pk.b+=dt*2;continue;}
   const T=e.T;T.x+=(m.tx-T.x)*k;T.y+=(m.ty-T.y)*k;T.z+=(m.tz-T.z)*k;T.yaw=lerpAng(T.yaw,m.tyaw,k);
   if(m.kind==='drone'){e.Dr.bank+=(m.tb-e.Dr.bank)*k;e.Hp.fl=max(0,e.Hp.fl-dt*5);continue;}
