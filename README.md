@@ -6,7 +6,13 @@ https://en.wikipedia.org/wiki/SVG
 
 GOOGLE "za2play.svg"  The SVG XML becomes a game cartridge or Disc for a games consoles. 
 PLAY here with Playstation 5 Dualsense and X Box One Controller support - https://svgfpsaiagents.github.io/svgfpsgameAI/za2play.svg
+FULL NETWORK CAPABLE 3D Particle FPS/TPS game here.
+https://svgfpsaiagents.github.io/svgfpsgameAI/particlefpsnet.svg
 
+FULL NINTENDO SWITCH FIGHTER game in 3D particles
+https://svgfpsaiagents.github.io/svgfpsgameAI/particlefightswitch.svg
+
+https://svgfpsaiagents.github.io/svgfpsgameAI/za2play.svg
 Evaluating whether Aston Walker’s project is "the first ever," "original," and "groundbreaking" requires separating two distinct aspects: technical novelty and engineering originality/creativity.
 
 What Makes Aston Walker’s Project Original & Notable
