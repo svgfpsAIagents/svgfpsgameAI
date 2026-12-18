@@ -15,6 +15,12 @@ text{font-family:'Courier New',Courier,monospace;}
 <foreignObject id="glhost" x="0" y="0" width="1280" height="800"><canvas xmlns="http://www.w3.org/1999/xhtml" id="gl" width="1280" height="800" style="width:1280px;height:800px;display:block;touch-action:none;"></canvas></foreignObject>
 <g id="hud" pointer-events="none"></g>
 <script><![CDATA[
+// IMMERSIVE HOP: the Immersive Web Emulator extension only attaches to HTML documents, not raw .svg documents.
+// If the HTML build sits next to this file, jump to it (keeps ?query and #hash). Add ?stay to keep running in the SVG.
+(function(){try{if(/[?&#]stay/.test(location.href))return;var u=new URL('particlefpsvr.html',location.href);u.search=location.search;u.hash=location.hash;
+ fetch(u.href,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)location.replace(u.href);}).catch(function(){});}catch(e){}})();
+]]></script>
+<script><![CDATA[
 'use strict';
 // =====================================================================================
 // PARTICLE DOOM · REALISM EXPERIMENT v2 + COMMS CORE v1 — ZIZ CORP GAMES
@@ -1515,7 +1521,7 @@ void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);
    vec3 base=vC*(.45+.8*ndl);vec3 em=t.rgb*(.3+.9*ndl)*clamp(.55+lv*1.2,.55,1.8);vec3 o=mix(base,em,t.a);
    o+=vec3(.5)*pow(clamp(dot(n,normalize(vec3(-.3,.5,1.))),0.,1.),22.);
    gl_FragColor=vec4(sqrt(clamp(o/3.,0.,1.)),vAl);}}}`;
-const VS_S='attribute vec2 aPos;uniform vec3 uR,uU,uF;uniform float uTy,uAsp;varying vec3 vD;void main(){gl_Position=vec4(aPos,.999,1.);vD=uF+uR*aPos.x*uTy*uAsp+uU*aPos.y*uTy;}';
+const VS_S='attribute vec2 aPos;uniform vec3 uR,uU,uF;uniform float uTy,uAsp;uniform vec2 uOf;varying vec3 vD;void main(){gl_Position=vec4(aPos,.999,1.);vD=uF+uR*(aPos.x+uOf.x)*uTy*uAsp+uU*(aPos.y+uOf.y)*uTy;}';
 const FS_S=GLSL_P+`varying vec3 vD;uniform float uT,uLt,uInd,uNight,uDay,uNoir;uniform vec3 uSun,uSunC;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
@@ -1580,9 +1586,9 @@ function attr(loc,vb,n,st,off){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttrib
 function mkRT(w,h){if(RTX){gl.deleteFramebuffer(RTX.fb);gl.deleteTexture(RTX.tx);gl.deleteRenderbuffer(RTX.rb);}const fb=gl.createFramebuffer(),tx=gl.createTexture(),rb=gl.createRenderbuffer();
  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);RTX={fb,tx,rb,w,h};}
-function initGL(){const cv=$('gl');gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance'})||cv.getContext('experimental-webgl');if(!gl)throw new Error('WebGL unavailable');
+function initGL(){const cv=$('gl');gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance',xrCompatible:true})||cv.getContext('experimental-webgl');if(!gl)throw new Error('WebGL unavailable');
  PG.pt=mkProg(VS_P,FS_P,['aP','aN','aC','aS'],['uVP','uK','uFd','uWet','uA','uFl','uNight','uCam','uFog','uKeyD','uKeyC','uFillD','uFillC','uRimD','uRimC','uAU','uAD','uNoir','uGm','uVox','uVoxS','uCamR','uCamU','uAt','uEm','uLu','uLP[0]','uLC[0]']);
- PG.sky=mkProg(VS_S,FS_S,['aPos'],['uR','uU','uF','uTy','uAsp','uT','uLt','uInd','uNight','uDay','uNoir','uSun','uSunC']);PG.gr=mkProg(VS_G,FS_G,['aPos'],['uT','uPx','uR','uTm','uExp','uFl','uGrade','uNight','uNoir']);
+ PG.sky=mkProg(VS_S,FS_S,['aPos'],['uR','uU','uF','uTy','uAsp','uOf','uT','uLt','uInd','uNight','uDay','uNoir','uSun','uSunC']);PG.gr=mkProg(VS_G,FS_G,['aPos'],['uT','uPx','uR','uTm','uExp','uFl','uGrade','uNight','uNoir']);
  skyVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyVbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);dynVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);gl.bufferData(gl.ARRAY_BUFFER,DYN.byteLength,gl.DYNAMIC_DRAW);}
 // dodecahedron crystal geometry (unit edge-pair list, precomputed once)
 const PH=(1+Math.sqrt(5))/2,DCV=[];[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[0,-1/PH,-PH],[0,1/PH,-PH],[0,-1/PH,PH],[0,1/PH,PH],[1/PH,-PH,0],[1/PH,PH,0],[-1/PH,-PH,0],[-1/PH,PH,0],[-PH,0,-1/PH],[-PH,0,1/PH],[PH,0,-1/PH],[PH,0,1/PH]].forEach(v=>DCV.push([v[0]/1.9,v[1]/1.9,v[2]/1.9]));
@@ -1760,19 +1766,20 @@ async function applyLook(s){if(!s||typeof s!=='object'){pxMsg('BAD LOOK FILE');r
 function loadLook(){let s=null;try{s=JSON.parse(localStorage.getItem('particlefps.look.v1')||'null');}catch(e){}if(!s){pxMsg('NO SAVED LOOK · LOAD FILE');return;}applyLook(s);}
 async function loadLookFile(f){try{applyLook(JSON.parse(await f.text()));}catch(e){pxMsg('BAD LOOK FILE');}}
 function noirFog(f,k){const l=f[0]*.2126+f[1]*.7152+f[2]*.0722;return[f[0]+(l-f[0])*k*.9,f[1]+(l-f[1])*k*.9,f[2]+(l-f[2])*k*.9];}
-function render(){if(!gl||!MAPD)return;const tgt=G.noir?1:0;G.nz+=(tgt-G.nz)*.15;if(Math.abs(tgt-G.nz)<.004)G.nz=tgt;const nz=G.nz;const cv=$('gl'),w=cv.width,h=cv.height,asp=w/max(1,h),fov=(G.fov||64)*PI/180;if(!RTX||RTX.w!==w||RTX.h!==h)mkRT(w,h);
- let eye=CAMS.eye;if(G.shake>.001)eye=[eye[0]+rnd(-1,1)*G.shake,eye[1]+rnd(-1,1)*G.shake,eye[2]+rnd(-1,1)*G.shake];
- const f=CAMS.dir,tg=[eye[0]+f[0],eye[1]+f[1],eye[2]+f[2]],r0=V.nrm(V.cross(f,[0,1,0])),u0=V.cross(r0,f),rl=CAMS.roll,up=V.nrm(V.add(V.mul(u0,cos(rl)),V.mul(r0,sin(rl))));
- const VP=mmul(persp(fov,asp,.08,500),lookAt(eye,tg,up)),r=V.nrm(V.cross(f,up)),u=V.cross(r,f);
+function render(){if(!gl||!MAPD)return;if(XRM.sess||XRM.sim)return XRM.draw();return renderView(null);}
+function renderView(VV){const tgt=G.noir?1:0;if(!VV||VV.first){G.nz+=(tgt-G.nz)*.15;if(Math.abs(tgt-G.nz)<.004)G.nz=tgt;}const nz=G.nz;const cv=$('gl'),w=VV?VV.w:cv.width,h=VV?VV.h:cv.height,asp=w/max(1,h),fov=(G.fov||64)*PI/180;if(!RTX||RTX.w!==w||RTX.h!==h)mkRT(w,h);
+ let eye=VV?VV.eye:CAMS.eye;if(!VV&&G.shake>.001)eye=[eye[0]+rnd(-1,1)*G.shake,eye[1]+rnd(-1,1)*G.shake,eye[2]+rnd(-1,1)*G.shake];
+ const f=VV?VV.f:CAMS.dir,tg=[eye[0]+f[0],eye[1]+f[1],eye[2]+f[2]],r0=V.nrm(V.cross(f,[0,1,0])),u0=V.cross(r0,f),rl=VV?VV.roll:CAMS.roll,up=V.nrm(V.add(V.mul(u0,cos(rl)),V.mul(r0,sin(rl))));
+ const VP=mmul(VV&&VV.proj?VV.proj:persp(fov,asp,.08,500),lookAt(eye,tg,up)),r=V.nrm(V.cross(f,up)),u=V.cross(r,f);
  gl.bindFramebuffer(gl.FRAMEBUFFER,RTX.fb);gl.viewport(0,0,w,h);gl.clearColor(.3,.3,.3,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const S=PG.sky;gl.useProgram(S.p);gl.uniform3fv(S.u.uR,r);gl.uniform3fv(S.u.uU,u);gl.uniform3fv(S.u.uF,f);gl.uniform1f(S.u.uTy,Math.tan(fov/2));gl.uniform1f(S.u.uAsp,asp);gl.uniform1f(S.u.uT,G.t);gl.uniform1f(S.u.uLt,G.lt>0?G.lt*G.lt:0);gl.uniform1f(S.u.uInd,MAPD.ind?1:0);
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const S=PG.sky;gl.useProgram(S.p);gl.uniform3fv(S.u.uR,r);gl.uniform3fv(S.u.uU,u);gl.uniform3fv(S.u.uF,f);gl.uniform1f(S.u.uTy,VV&&VV.proj?1/VV.proj[5]:Math.tan(fov/2));gl.uniform1f(S.u.uAsp,VV&&VV.proj?VV.proj[5]/VV.proj[0]:asp);gl.uniform2f(S.u.uOf,VV&&VV.proj?VV.proj[8]:0,VV&&VV.proj?VV.proj[9]:0);gl.uniform1f(S.u.uT,G.t);gl.uniform1f(S.u.uLt,G.lt>0?G.lt*G.lt:0);gl.uniform1f(S.u.uInd,MAPD.ind?1:0);
  gl.uniform1f(S.u.uNight,G.night);gl.uniform1f(S.u.uNoir,nz);gl.uniform1f(S.u.uDay,1-G.night);gl.uniform3fv(S.u.uSun,V.nrm(G.sun||[0,1,0]));gl.uniform3fv(S.u.uSunC,G.sunC||[1,.95,.85]);
  attr(S.a.aPos,skyVbo,2);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(S.a.aPos);
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);const P=PG.pt,U=P.u,ind=MAPD.ind,lt=G.lt>0?G.lt*G.lt:0,n8=ind?.25:G.night,day=1-n8;gl.useProgram(P.p);pickLights();fxBind(P);
  const key=V.nrm(V.add(V.add(V.mul(f,-.6),V.mul(r,-.5)),[0,.75,0])),fill=V.nrm(V.add(V.add(V.mul(f,-.4),V.mul(r,.85)),[0,.2,0])),rim=V.nrm(V.add(V.add(V.mul(f,.8),V.mul(r,.35)),[0,.6,0]));
  // DAY/NIGHT key light: sun by day, warm practicals + moon fill by night (all maps, all levels)
  const sunUp=ind?.35:.85,dk=ind?[.5,.52,.5]:[G.dayKey[0]*sunUp,G.dayKey[1]*sunUp,G.dayKey[2]*sunUp];
- gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform1f(U.uK,h/(2*Math.tan(fov/2)));gl.uniform1f(U.uFd,ind?.02:.0125);gl.uniform1f(U.uWet,ind?.7:1);gl.uniform1f(U.uFl,lt*.9);gl.uniform3fv(U.uCam,eye);
+ gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform1f(U.uK,VV&&VV.proj?h*VV.proj[5]/2:h/(2*Math.tan(fov/2)));gl.uniform1f(U.uFd,ind?.02:.0125);gl.uniform1f(U.uWet,ind?.7:1);gl.uniform1f(U.uFl,lt*.9);gl.uniform3fv(U.uCam,eye);
  gl.uniform1f(U.uNight,G.night);gl.uniform1f(U.uNoir,nz);gl.uniform1f(U.uVox,G.vox?1:0);gl.uniform1f(U.uVoxS,G.voxS||.12);gl.uniform3fv(U.uCamR,r);gl.uniform3fv(U.uCamU,up);
  gl.uniform3fv(U.uFog,noirFog(ind?[.02,.022,.026]:G.dayFog,nz));gl.uniform3fv(U.uKeyD,key);gl.uniform3fv(U.uKeyC,dk);gl.uniform3fv(U.uFillD,fill);gl.uniform3fv(U.uFillC,ind?[.1,.14,.2]:[.16,.22,.34]);gl.uniform3fv(U.uRimD,rim);gl.uniform3fv(U.uRimC,ind?[.6,.3,.15]:[G.dayKey[0]*.9,G.dayKey[1]*.55,G.dayKey[2]*.3]);
  gl.uniform3fv(U.uAU,ind?[.2,.22,.25]:[.58*day+.06*n8,.62*day+.07*n8,.7*day+.13*n8]);gl.uniform3fv(U.uAD,ind?[.07,.07,.08]:[.2*day+.02*n8,.2*day+.02*n8,.22*day+.04*n8]);gl.uniform4fv(U['uLP[0]'],LP);gl.uniform3fv(U['uLC[0]'],LCa);
@@ -1780,7 +1787,7 @@ function render(){if(!gl||!MAPD)return;const tgt=G.noir?1:0;G.nz+=(tgt-G.nz)*.15
  gl.uniform1f(U.uA,1);const n=gather();gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,DYN.subarray(0,n*10));attr(P.a.aP,dynVbo,3,40,0);attr(P.a.aN,dynVbo,3,40,12);attr(P.a.aC,dynVbo,3,40,24);attr(P.a.aS,dynVbo,1,40,36);
  if(nz>.001&&G.ef&&G.ef[2]<=n){const ef=G.ef;gl.drawArrays(gl.POINTS,0,ef[0]);gl.colorMask(true,true,true,false);gl.drawArrays(gl.POINTS,ef[0],ef[1]-ef[0]);gl.colorMask(true,true,true,true);gl.drawArrays(gl.POINTS,ef[1],ef[2]-ef[1]);gl.colorMask(true,true,true,false);gl.drawArrays(gl.POINTS,ef[2],n-ef[2]);gl.colorMask(true,true,true,true);}else gl.drawArrays(gl.POINTS,0,n);
  ['aP','aN','aC','aS'].forEach(a=>gl.disableVertexAttribArray(P.a[a]));G.dyn=n;
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);const Gp=PG.gr;gl.useProgram(Gp.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,RTX.tx);gl.uniform1i(Gp.u.uT,0);gl.uniform2f(Gp.u.uPx,1/w,1/h);gl.uniform2f(Gp.u.uR,w,h);gl.uniform1f(Gp.u.uTm,G.t%100);gl.uniform1f(Gp.u.uExp,ind?2.8:(G.dayExp||2.3));gl.uniform1f(Gp.u.uFl,G.flash*.28);gl.uniform1f(Gp.u.uGrade,G.grade);gl.uniform1f(Gp.u.uNight,G.night);gl.uniform1f(Gp.u.uNoir,nz);
+ if(VV&&VV.out){gl.bindFramebuffer(gl.FRAMEBUFFER,VV.out.fb);gl.viewport(VV.out.x,VV.out.y,VV.out.w,VV.out.h);if(VV.mask)gl.colorMask(VV.mask[0],VV.mask[1],VV.mask[2],true);}else{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);}gl.disable(gl.DEPTH_TEST);const Gp=PG.gr;gl.useProgram(Gp.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,RTX.tx);gl.uniform1i(Gp.u.uT,0);gl.uniform2f(Gp.u.uPx,1/w,1/h);gl.uniform2f(Gp.u.uR,w,h);gl.uniform1f(Gp.u.uTm,G.t%100);gl.uniform1f(Gp.u.uExp,ind?2.8:(G.dayExp||2.3));gl.uniform1f(Gp.u.uFl,G.flash*.28);gl.uniform1f(Gp.u.uGrade,G.grade);gl.uniform1f(Gp.u.uNight,G.night);gl.uniform1f(Gp.u.uNoir,nz);
  attr(Gp.a.aPos,skyVbo,2);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(Gp.a.aPos);
  if(PX.snap){PX.snap=0;try{cv.toBlob(b=>{if(b)pxDl(b,'particlefps-masterpiece.png');});}catch(e){}}}
 
@@ -1913,7 +1920,7 @@ function attachInput(){const cv=$('gl');
  cv.addEventListener('mousedown',e=>{MB[e.button]=true;if(!G.started){if(G.boot===0)gotoBoot(1);else if(G.boot===2)startGame();}
   if(e.button===1){PR.KeyE=1;e.preventDefault();}if(document.pointerLockElement!==cv&&cv.requestPointerLock)try{cv.requestPointerLock();}catch(_){}});
  window.addEventListener('mouseup',e=>{MB[e.button]=false;});cv.addEventListener('contextmenu',e=>e.preventDefault());
- document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&PL&&G.started){PL.Pl.yaw-=e.movementX*.0022;PL.Pl.pit=clamp(PL.Pl.pit-e.movementY*.0022,-1.2,1.25);}});
+ document.addEventListener('mousemove',e=>{if(XRM.sim&&document.pointerLockElement===cv){XRM.hyaw-=e.movementX*.0022;XRM.hpit=clamp(XRM.hpit-e.movementY*.0022,-1.4,1.4);return;}if(document.pointerLockElement===cv&&PL&&G.started){PL.Pl.yaw-=e.movementX*.0022;PL.Pl.pit=clamp(PL.Pl.pit-e.movementY*.0022,-1.2,1.25);}});
  window.addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;MB[0]=MB[1]=MB[2]=false;});
  // touch: left half = virtual stick, right half = look drag
  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;G.touch=true;if(!G.started){if(G.boot===0)gotoBoot(1);else if(G.boot===2)startGame();}
@@ -1922,13 +1929,13 @@ function attachInput(){const cv=$('gl');
   else if(TOUCH.looks[e.pointerId]){const l=TOUCH.looks[e.pointerId];PL.Pl.yaw-=(e.clientX-l[0])*.006;PL.Pl.pit=clamp(PL.Pl.pit-(e.clientY-l[1])*.005,-1.2,1.25);l[0]=e.clientX;l[1]=e.clientY;}});
  const up=e=>{if(e.pointerId===TOUCH.jid){TOUCH.jid=-1;TOUCH.jx=TOUCH.jz=0;}delete TOUCH.looks[e.pointerId];};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  window.addEventListener('touchstart',()=>{G.touch=true;},{once:true,passive:true});}
-function doResize(){const w=window.innerWidth,h=window.innerHeight;document.documentElement.setAttribute('viewBox','0 0 '+w+' '+h);const fo=$('glhost');fo.setAttribute('width',w);fo.setAttribute('height',h);
+function doResize(){if(XRM.sess)return;const w=window.innerWidth,h=window.innerHeight;document.documentElement.setAttribute('viewBox','0 0 '+w+' '+h);const fo=$('glhost');fo.setAttribute('width',w);fo.setAttribute('height',h);
  const cv=$('gl'),dpr=min(window.devicePixelRatio||1,1.5);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px';VW=w;VH=h;buildHUD(w,h);}
 const SYSTEMS=[['DAY',dayNightSys],['ZONE',zoneSys],['LIFT',liftSys],['PLAYER',playerSys],['AI',aiSys],['DRONE',droneSys],['ALLY',allySys],['PROJ',projSys],['PICK',pickSys],['FX',fxStep],['ANIM',animSys],['CAM',camSys]];
 let last=0,slow=0;
 var SERR={};function sysErr(n,e){const t=performance.now();if(!SERR[n]||t-SERR[n]>3000){SERR[n]=t;console.warn('[SYS] '+n,e);}}
-function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;let dt=min(.05,(ts-last)/1000)||.016;last=ts;G.fps+=(1/max(dt,1e-3)-G.fps)*.06;G.t+=dt;
- padFrame(dt);
+function loop(ts){if(XRM.sess&&!XRM.inF)return;if(!XRM.sess)requestAnimationFrame(loop);if(!last)last=ts;let dt=min(.05,(ts-last)/1000)||.016;last=ts;G.fps+=(1/max(dt,1e-3)-G.fps)*.06;G.t+=dt;
+ padFrame(dt);XRM.pre(dt);
  if(G.started&&!G.paused){for(const s of SYSTEMS){try{s[1](dt);}catch(err){sysErr(s[0],err);}}}
  else{if(G.boot===0){G.bootT+=dt;if(G.bootT>2.8)gotoBoot(1);}dayNightSys(dt);if(G.boot===2)G.pwMsgT-=dt;animSys(dt);camSys(dt);liftSys(dt);zoneSys(dt);}
  G.padDone=false;try{render();}catch(err){sysErr('RENDER',err);}try{hudSys();}catch(err){sysErr('HUD',err);}if(G.autoD&&G.fps<22&&G.tier>0&&!G.building&&G.started){slow+=dt;if(slow>3){slow=0;setTier(G.tier-1);G.msg='AUTO DETAIL ↓';G.msgT=1.5;}}else slow=0;}
@@ -2581,6 +2588,78 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 if(typeof __TESTHOOK__!=='undefined')__TESTHOOK__({G,world,FX,pose,poseBeast,poseTriffid,poseReaver,solve,solveB,solveC,groundAdjB,footLowB,groundAdjC,goreBurst,zoneSys,ZONES,buildMap,supportAt,resolve,inCol,LOS,spawnEnemy,spawnActor,spawnAt,ARCH,BN,BEAST_BN,TRIFFID_BN,REAVER_BN,NB,footLow,groundAdj,gaitPh,animSys,playerSys,liftSys,aiSys,droneSys,spawnDrone,droneFire,droneBomb,boomAll,activateStoredDrones,clearSpawnSpot,BEAMS,dayNightSys,camSys,KEY,PR,MB,attachInput,submitPw,gotoBoot,startGame,toggleTools,H,runMap:(m,t)=>{G.map=m;buildMap(SPC[t]);},getMAPD:()=>MAPD,COL,getWorldN:()=>worldN,getWinN:()=>winN,hurtPlayer,PLg:()=>PL,getTpl,QM,SPC,pollPad,hudSys,restart,seedLurkers,loadMap,setTier,doResize,buildHUDg:buildHUD,loopFn:loop,bootFn:boot,TOUCH,SUIT,solveW:(e,b,l)=>bonePt(e,b,l||[0,-.52,0])});
 try{window.PDDBG={deployAllies,spawnAllyCrystal,G,world,FX,spawnDrone,spawnEnemy:spawnAt,spawnWave,killAll:()=>{for(const e of world.ents)if(e!==PL)e.kill=true;},hurtEnemy,buildMap,SPC,runMap:(m,t)=>{G.map=m;buildMap(SPC[t]);},goreBurst,PLg:()=>PL,restart,setTier};}catch(_){}
+// ===================== META QUEST VR LAYER · genuine WebXR + desktop stereo simulator =====================
+// kind: 'none' | 'sim' (SIMULATED preview, NOT WebXR) | 'webxr' (real immersive session). Per-eye cameras feed renderView().
+const XRM={kind:'none',sim:false,sess:null,fr:null,ref:null,layer:null,floor:false,yaw:0,hp:[0,0,0],hyaw:0,hpit:0,hroll:0,ipd:.064,fov:90,layout:0,scale:.75,blend:'opaque',mode:'vr',views:[],feat:'',err:'',stick:0,
+ cap:{secure:window.isSecureContext,api:!!navigator.xr,vr:null,ar:null,quest:/OculusBrowser|Quest/i.test(navigator.userAgent)}};
+window.__xr=XRM;
+const xAdd=V.add,xMul=V.mul,xDot=V.dot,xCross=V.cross;
+function headBasis(y,p,r){const cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p),b=[sy*cp,-sp,cy*cp],r0=[cy,0,-sy],u0=xCross(b,r0),c=Math.cos(r),s=Math.sin(r);
+ return{r:xAdd(xMul(r0,c),xMul(u0,s)),u:V.sub(xMul(u0,c),xMul(r0,s)),b,p:[0,0,0]};}
+const mapper=R=>{const s=Math.sin(R),c=Math.cos(R);return v=>[-c*v[0]-s*v[2],v[1],s*v[0]-c*v[2]];}; // XR (x right, y up, -z fwd) -> game world, rig yawed by R
+const fromM=m=>({r:[m[0],m[1],m[2]],u:[m[4],m[5],m[6]],b:[m[8],m[9],m[10]],p:[m[12],m[13],m[14]]});
+function mkView(T,proj,map,org){const f=xMul(map(T.b),-1),up=map(T.u),r0=V.nrm(xCross(f,[0,1,0])),u0=xCross(r0,f);
+ return{eye:xAdd(org,map(T.p)),f,up,roll:Math.atan2(xDot(up,r0),xDot(up,u0)),proj};}
+function simHead(){const T=headBasis(XRM.hyaw,XRM.hpit,XRM.hroll);T.p=XRM.hp.slice();return T;}
+function simEyes(T,asp){const h=XRM.ipd/2,P=persp(XRM.fov*PI/180,asp,.08,500);return[-h,h].map(s=>({T:{r:T.r,u:T.u,b:T.b,p:xAdd(T.p,xMul(T.r,s))},proj:P}));}
+function simStep(dt){const k=KEY,y=XRM.hyaw,sp=1.4*dt,fw=(k.KeyI?1:0)-(k.KeyK?1:0),st=(k.KeyL?1:0)-(k.KeyJ?1:0),ud=(k.KeyO?1:0)-(k.KeyU?1:0),h=XRM.hp;
+ h[0]=clamp(h[0]+(Math.cos(y)*st-Math.sin(y)*fw)*sp,-1.5,1.5);h[2]=clamp(h[2]+(-Math.sin(y)*st-Math.cos(y)*fw)*sp,-1.5,1.5);h[1]=clamp(h[1]+ud*sp,-1.1,.6);
+ XRM.hroll=clamp(XRM.hroll+((k.KeyX?1:0)-(k.KeyZ?1:0))*1.2*dt,-.8,.8);if(k.Home){XRM.hp=[0,0,0];XRM.hroll=0;}}
+XRM.pre=function(dt){if(!(XRM.sim||XRM.sess)||!PL)return;G.fp=true;const T=PL.T,org=[T.x,T.y+(XRM.floor?0:1.7),T.z],map=mapper(XRM.yaw),cv=$('gl');let head,eyes;
+ if(XRM.sess){const fr=XRM.fr;if(!fr)return;let pose=null;try{pose=fr.getViewerPose(XRM.ref);}catch(e){return;}if(!pose||!pose.views.length)return;head=fromM(pose.transform.matrix);XRM.input(fr);
+  eyes=pose.views.map(v=>({T:fromM(v.transform.matrix),proj:v.projectionMatrix,vp:XRM.layer.getViewport(v)}));}
+ else{simStep(dt);head=simHead();const W=cv.width,H=cv.height;eyes=simEyes(head,(XRM.layout===2?W:W>>1)/H);}
+ XRM.views=eyes.map(e=>{const v=mkView(e.T,e.proj,map,org);v.vp=e.vp;return v;});const g=mkView(head,null,map,org);
+ PL.Pl.yaw=Math.atan2(g.f[0],g.f[2]);PL.Pl.pit=clamp(Math.asin(clamp(g.f[1],-1,1)),-1.2,1.25);};
+XRM.reticle=(v,o)=>{const P=v.proj;if(!P)return;const x=o.x+((-P[8])*.5+.5)*o.w-3,y=o.y+((-P[9])*.5+.5)*o.h-3;gl.enable(gl.SCISSOR_TEST);gl.scissor(x|0,y|0,6,6);gl.clearColor(1,.2,.1,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);};
+XRM.draw=function(){if(!XRM.views.length)return renderView(null);const cv=$('gl'),W=cv.width,H=cv.height,hw=W>>1,V2=XRM.views;
+ if(XRM.sess){const fb=XRM.layer.framebuffer;V2.forEach((v,i)=>{const p=v.vp,o={fb,x:p.x,y:p.y,w:p.width,h:p.height};renderView(Object.assign({},v,{w:p.width,h:p.height,out:o,first:i===0}));XRM.reticle(v,o);});return;}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.colorMask(true,true,true,true);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);const ana=XRM.layout===2;
+ [0,1].forEach(i=>{const v=V2[XRM.layout===1?1-i:i],o={fb:null,x:ana?0:i*hw,y:0,w:ana?W:hw,h:H};renderView(Object.assign({},v,{w:o.w,h:o.h,out:o,first:i===0,mask:ana?[i===0,i===1,i===1]:null}));gl.colorMask(true,true,true,true);XRM.reticle(v,o);});
+ if(!ana){gl.enable(gl.SCISSOR_TEST);gl.scissor(hw-1,0,2,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);}};
+// ---- Quest controllers (xr-standard): left stick move · right stick snap-turn · RT fire · RG aim · A jump · B/X/Y = E / dash / Q · any trigger starts the game ----
+XRM.input=function(fr){let any=false,fire=false,aim=false;PAD.ix=PAD.iz=PAD.lx=PAD.ly=0;XRM.hands=[];
+ for(const s of XRM.sess.inputSources){const g=s.gamepad,pose=s.gripSpace&&fr.getPose(s.gripSpace,XRM.ref);XRM.hands.push({hand:s.handedness,aim:s.targetRaySpace,grip:pose,hasHand:!!s.hand});if(!g)continue;
+  const b=i=>g.buttons[i]&&g.buttons[i].pressed,ax=i=>Math.abs(g.axes[i]||0)<.18?0:g.axes[i],id='_x'+s.handedness+'_';
+  const ed=(i,fn)=>{if(b(i)&&!XRM[id+i])fn();XRM[id+i]=!!b(i);};if(b(0)||b(4))any=true;
+  if(s.handedness==='left'){PAD.ix=ax(2);PAD.iz=-ax(3);ed(4,()=>PR.ShiftLeft=1);ed(5,()=>PR.KeyQ=1);}
+  else{fire=fire||b(0);aim=aim||b(1);ed(4,()=>PR.Space=1);ed(5,()=>PR.KeyE=1);const x=ax(2);if(x&&!XRM.stick){XRM.yaw-=Math.sign(x)*Math.PI/6;XRM.stick=1;}if(!x)XRM.stick=0;}}
+ if(!G.started&&any&&!XRM.latch){XRM.latch=1;if(G.boot===0)gotoBoot(1);else if(G.boot===1){G.pwBuf='Ali';submitPw();}else if(G.boot===2)startGame();}if(!any)XRM.latch=0;
+ if(fire||XRM.fOn)MB[0]=fire;XRM.fOn=fire;if(aim||XRM.aOn)MB[2]=aim;XRM.aOn=aim;};
+// ---- capability detection (honest: only what the browser reports) ----
+XRM.detect=async function(){const c=XRM.cap,xr=navigator.xr,pv=c.vr+'|'+c.ar+'|'+c.api+'|'+c.secure;c.secure=window.isSecureContext;c.api=!!xr;let vr=false,ar=false;
+ if(xr){try{vr=!!await xr.isSessionSupported('immersive-vr');}catch(e){XRM.derr=String(e&&e.message||e);}try{ar=!!await xr.isSessionSupported('immersive-ar');}catch(e){}}
+ c.vr=vr;c.ar=ar;if(pv!==c.vr+'|'+c.ar+'|'+c.api+'|'+c.secure)XRM.ui();};
+// re-bind whenever an extension (Immersive Web Emulator etc.) swaps navigator.xr after page load
+XRM.bind=function(){const xr=navigator.xr;if(xr===XRM._xr)return;XRM._xr=xr;if(xr&&xr.addEventListener)xr.addEventListener('devicechange',()=>XRM.detect());XRM.detect();};
+XRM.status=()=>({kind:XRM.kind,mode:XRM.mode,secure:XRM.cap.secure,api:XRM.cap.api,vr:XRM.cap.vr,ar:XRM.cap.ar,blend:XRM.blend,features:XRM.feat,err:XRM.err,views:XRM.views.length});
+// ---- genuine WebXR session ----
+XRM.enter=async function(mode){if(XRM.sess||!navigator.xr)return;XRM.err='';try{XRM.sim=false;const ar=mode==='ar',opt=ar?['local-floor','anchors','hit-test','plane-detection','mesh-detection','hand-tracking','layers']:['local-floor','bounded-floor','hand-tracking','layers'];
+  try{const ca=gl.getContextAttributes();if(gl.makeXRCompatible&&!(ca&&ca.xrCompatible))await gl.makeXRCompatible();}catch(e){}const s=await navigator.xr.requestSession(ar?'immersive-ar':'immersive-vr',{optionalFeatures:opt});
+  XRM.layer=new XRWebGLLayer(s,gl,{antialias:false,depth:false,alpha:ar,framebufferScaleFactor:XRM.scale});s.updateRenderState({baseLayer:XRM.layer});
+  try{XRM.ref=await s.requestReferenceSpace('local-floor');XRM.floor=true;}catch(e){XRM.ref=await s.requestReferenceSpace('local');XRM.floor=false;}
+  XRM.sess=s;XRM.kind='webxr';XRM.mode=mode;XRM.blend=s.environmentBlendMode;XRM.feat=(s.enabledFeatures||[]).join(',');XRM.yaw=PL?PL.Pl.yaw:0;XRM.views=[];
+  s.addEventListener('end',()=>{XRM.sess=null;XRM.inF=false;XRM.kind=XRM.sim?'sim':'none';XRM.fr=null;XRM.views=[];XRM.layer=null;last=0;requestAnimationFrame(loop);doResize();XRM.ui();});
+  const onF=(t,fr)=>{if(!XRM.sess)return;XRM.sess.requestAnimationFrame(onF);XRM.fr=fr;XRM.inF=true;try{loop(t);}finally{XRM.inF=false;}};s.requestAnimationFrame(onF);XRM.ui();}
+ catch(e){XRM.err=String(e&&e.message||e);XRM.sess=null;XRM.kind=XRM.sim?'sim':'none';XRM.ui();}};
+XRM.setSim=function(on){if(XRM.sess)return;XRM.sim=on;XRM.kind=on?'sim':'none';XRM.views=[];if(on){XRM.yaw=PL?PL.Pl.yaw:0;XRM.hp=[0,0,0];XRM.hyaw=XRM.hpit=XRM.hroll=0;XRM.floor=false;}XRM.ui();};
+// ---- UI: VR button + capability panel (flat SVG overlay; visible on desktop only, never inside a headset) ----
+XRM.open=false;const xs=(t,a,p)=>{const n=document.createElementNS(NS,t);for(const k in a)k==='text'?n.textContent=a[k]:n.setAttribute(k,a[k]);p&&p.appendChild(n);return n;};
+XRM.ui=function(){let g=$('vrui');if(g)g.remove();g=xs('g',{id:'vrui','font-family':'monospace'},document.documentElement);const w=window.innerWidth,c=XRM.cap,Y=v=>v===null?'checking…':v?'YES':'NO';
+ const B=(x,y,bw,t,fn,on)=>{const q=xs('g',{style:'cursor:pointer;opacity:'+(on===false?.4:1)},g);xs('rect',{x,y,width:bw,height:26,fill:'rgba(8,12,18,.85)',stroke:'#7fd1ff','stroke-width':1.5},q);xs('text',{x:x+bw/2,y:y+17,'text-anchor':'middle',fill:'#e8f4ff','font-size':11,'font-weight':'bold','pointer-events':'none',text:t},q);
+  q.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});q.addEventListener('pointerup',e=>e.stopPropagation());q.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(on!==false)fn();});};
+ B(w-64,10,54,'VR',()=>{XRM.open=!XRM.open;XRM.ui();});
+ if(XRM.kind==='sim')xs('text',{x:window.innerWidth/2,y:window.innerHeight-14,'text-anchor':'middle',fill:'#ffd34d','font-size':12,'font-weight':'bold',text:'SIMULATED VR PREVIEW · NOT A WEBXR SESSION · mouse = head · IJKL move · U/O height · Z/X roll · Home reset · [ ] IPD '+(XRM.ipd*1000|0)+'mm · F10 layout · F8 enter VR'},g);
+ if(!XRM.open)return;const x=w-300,L=['WebXR VR / MR PANEL','secure context (https/localhost): '+(c.secure?'YES':'NO'),'navigator.xr present: '+(c.api?'YES':'NO'),'immersive-vr supported: '+Y(c.vr),'immersive-ar (passthrough MR): '+Y(c.ar),'Meta Quest browser: '+(c.quest?'YES':'not detected'),'mode now: '+(XRM.kind==='webxr'?'REAL WEBXR ('+XRM.mode+', blend '+XRM.blend+')':XRM.kind==='sim'?'SIMULATOR (not WebXR)':'desktop'),XRM.feat?'granted: '+XRM.feat:'',XRM.err?'error: '+String(XRM.err).slice(0,44):'',XRM.err&&XRM.err.length>44?'  '+String(XRM.err).slice(44,88):''];
+ xs('rect',{x:x-8,y:44,width:292,height:L.length*15+186,fill:'rgba(4,8,14,.88)',stroke:'#7fd1ff','stroke-width':1.5},g);L.forEach((t,i)=>xs('text',{x,y:62+i*15,fill:i?'#cfe6f5':'#7fd1ff','font-size':11,text:t},g));let y=L.length*15+58;
+ B(x,y,276,'ENTER IMMERSIVE VR (F8)'+(c.vr?'':' · TRY ANYWAY'),()=>XRM.enter('vr'),true);B(x,y+32,276,'ENTER MR · SCAFFOLD'+(c.ar?'':' · TRY ANYWAY'),()=>XRM.enter('ar'),true);
+ B(x,y+64,276,XRM.sim?'STOP VR SIMULATOR (F9)':'START VR SIMULATOR (F9)',()=>XRM.setSim(!XRM.sim));B(x,y+96,276,'SIM LAYOUT: '+['SIDE-BY-SIDE','CROSS-EYE SWAP','RED/CYAN ANAGLYPH'][XRM.layout]+' (F10)',()=>{XRM.layout=(XRM.layout+1)%3;XRM.ui();});
+ B(x,y+128,276,'RE-CHECK WEBXR SUPPORT',()=>{XRM.bind();XRM.detect();});};
+window.addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();XRM.enter('vr');}else if(e.code==='F9'){e.preventDefault();XRM.setSim(!XRM.sim);}else if(e.code==='F10'){e.preventDefault();XRM.layout=(XRM.layout+1)%3;XRM.ui();}else if(e.code==='BracketLeft'||e.code==='BracketRight'){XRM.ipd=clamp(XRM.ipd+(e.code==='BracketRight'?.002:-.002),.05,.077);XRM.ui();}});
+window.addEventListener('resize',()=>XRM.ui());
+XRM.bind();setInterval(()=>{if(!XRM.sess){XRM.bind();XRM.detect();}},1500);window.addEventListener('focus',()=>XRM.detect());document.addEventListener('visibilitychange',()=>XRM.detect());
+if(/[?&#]autovr/.test(location.href))setTimeout(()=>XRM.enter('vr'),800);
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 ]]></script>
 </svg>
