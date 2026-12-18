@@ -15,6 +15,12 @@ text{font-family:'Courier New',Courier,monospace;}
 <foreignObject id="glhost" x="0" y="0" width="1280" height="800"><canvas xmlns="http://www.w3.org/1999/xhtml" id="gl" width="1280" height="800" style="width:1280px;height:800px;display:block;touch-action:none;"></canvas></foreignObject>
 <g id="hud" pointer-events="none"></g>
 <script><![CDATA[
+// IMMERSIVE HOP: the Immersive Web Emulator extension only attaches to HTML documents, not raw .svg documents.
+// If the HTML build sits next to this file, jump to it (keeps ?query and #hash). Add ?stay to keep running in the SVG.
+(function(){try{if(/[?&#]stay/.test(location.href))return;var u=new URL('particlefpsvr.html',location.href);u.search=location.search;u.hash=location.hash;
+ fetch(u.href,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)location.replace(u.href);}).catch(function(){});}catch(e){}})();
+]]></script>
+<script><![CDATA[
 'use strict';
 // =====================================================================================
 // PARTICLE DOOM · REALISM EXPERIMENT v2 + COMMS CORE v1 — ZIZ CORP GAMES
