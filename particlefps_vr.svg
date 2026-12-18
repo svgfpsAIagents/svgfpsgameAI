@@ -1580,7 +1580,7 @@ function attr(loc,vb,n,st,off){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttrib
 function mkRT(w,h){if(RTX){gl.deleteFramebuffer(RTX.fb);gl.deleteTexture(RTX.tx);gl.deleteRenderbuffer(RTX.rb);}const fb=gl.createFramebuffer(),tx=gl.createTexture(),rb=gl.createRenderbuffer();
  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);RTX={fb,tx,rb,w,h};}
-function initGL(){const cv=$('gl');gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance'})||cv.getContext('experimental-webgl');if(!gl)throw new Error('WebGL unavailable');
+function initGL(){const cv=$('gl');gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance',xrCompatible:true})||cv.getContext('experimental-webgl');if(!gl)throw new Error('WebGL unavailable');
  PG.pt=mkProg(VS_P,FS_P,['aP','aN','aC','aS'],['uVP','uK','uFd','uWet','uA','uFl','uNight','uCam','uFog','uKeyD','uKeyC','uFillD','uFillC','uRimD','uRimC','uAU','uAD','uNoir','uGm','uVox','uVoxS','uCamR','uCamU','uAt','uEm','uLu','uLP[0]','uLC[0]']);
  PG.sky=mkProg(VS_S,FS_S,['aPos'],['uR','uU','uF','uTy','uAsp','uOf','uT','uLt','uInd','uNight','uDay','uNoir','uSun','uSunC']);PG.gr=mkProg(VS_G,FS_G,['aPos'],['uT','uPx','uR','uTm','uExp','uFl','uGrade','uNight','uNoir']);
  skyVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyVbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);dynVbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);gl.bufferData(gl.ARRAY_BUFFER,DYN.byteLength,gl.DYNAMIC_DRAW);}
@@ -1923,12 +1923,12 @@ function attachInput(){const cv=$('gl');
   else if(TOUCH.looks[e.pointerId]){const l=TOUCH.looks[e.pointerId];PL.Pl.yaw-=(e.clientX-l[0])*.006;PL.Pl.pit=clamp(PL.Pl.pit-(e.clientY-l[1])*.005,-1.2,1.25);l[0]=e.clientX;l[1]=e.clientY;}});
  const up=e=>{if(e.pointerId===TOUCH.jid){TOUCH.jid=-1;TOUCH.jx=TOUCH.jz=0;}delete TOUCH.looks[e.pointerId];};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  window.addEventListener('touchstart',()=>{G.touch=true;},{once:true,passive:true});}
-function doResize(){const w=window.innerWidth,h=window.innerHeight;document.documentElement.setAttribute('viewBox','0 0 '+w+' '+h);const fo=$('glhost');fo.setAttribute('width',w);fo.setAttribute('height',h);
+function doResize(){if(XRM.sess)return;const w=window.innerWidth,h=window.innerHeight;document.documentElement.setAttribute('viewBox','0 0 '+w+' '+h);const fo=$('glhost');fo.setAttribute('width',w);fo.setAttribute('height',h);
  const cv=$('gl'),dpr=min(window.devicePixelRatio||1,1.5);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px';VW=w;VH=h;buildHUD(w,h);}
 const SYSTEMS=[['DAY',dayNightSys],['ZONE',zoneSys],['LIFT',liftSys],['PLAYER',playerSys],['AI',aiSys],['DRONE',droneSys],['ALLY',allySys],['PROJ',projSys],['PICK',pickSys],['FX',fxStep],['ANIM',animSys],['CAM',camSys]];
 let last=0,slow=0;
 var SERR={};function sysErr(n,e){const t=performance.now();if(!SERR[n]||t-SERR[n]>3000){SERR[n]=t;console.warn('[SYS] '+n,e);}}
-function loop(ts){if(!XRM.sess)requestAnimationFrame(loop);if(!last)last=ts;let dt=min(.05,(ts-last)/1000)||.016;last=ts;G.fps+=(1/max(dt,1e-3)-G.fps)*.06;G.t+=dt;
+function loop(ts){if(XRM.sess&&!XRM.inF)return;if(!XRM.sess)requestAnimationFrame(loop);if(!last)last=ts;let dt=min(.05,(ts-last)/1000)||.016;last=ts;G.fps+=(1/max(dt,1e-3)-G.fps)*.06;G.t+=dt;
  padFrame(dt);XRM.pre(dt);
  if(G.started&&!G.paused){for(const s of SYSTEMS){try{s[1](dt);}catch(err){sysErr(s[0],err);}}}
  else{if(G.boot===0){G.bootT+=dt;if(G.bootT>2.8)gotoBoot(1);}dayNightSys(dt);if(G.boot===2)G.pwMsgT-=dt;animSys(dt);camSys(dt);liftSys(dt);zoneSys(dt);}
@@ -2600,7 +2600,7 @@ function simStep(dt){const k=KEY,y=XRM.hyaw,sp=1.4*dt,fw=(k.KeyI?1:0)-(k.KeyK?1:
  h[0]=clamp(h[0]+(Math.cos(y)*st-Math.sin(y)*fw)*sp,-1.5,1.5);h[2]=clamp(h[2]+(-Math.sin(y)*st-Math.cos(y)*fw)*sp,-1.5,1.5);h[1]=clamp(h[1]+ud*sp,-1.1,.6);
  XRM.hroll=clamp(XRM.hroll+((k.KeyX?1:0)-(k.KeyZ?1:0))*1.2*dt,-.8,.8);if(k.Home){XRM.hp=[0,0,0];XRM.hroll=0;}}
 XRM.pre=function(dt){if(!(XRM.sim||XRM.sess)||!PL)return;G.fp=true;const T=PL.T,org=[T.x,T.y+(XRM.floor?0:1.7),T.z],map=mapper(XRM.yaw),cv=$('gl');let head,eyes;
- if(XRM.sess){const fr=XRM.fr;if(!fr)return;const pose=fr.getViewerPose(XRM.ref);if(!pose)return;head=fromM(pose.transform.matrix);XRM.input(fr);
+ if(XRM.sess){const fr=XRM.fr;if(!fr)return;let pose=null;try{pose=fr.getViewerPose(XRM.ref);}catch(e){return;}if(!pose||!pose.views.length)return;head=fromM(pose.transform.matrix);XRM.input(fr);
   eyes=pose.views.map(v=>({T:fromM(v.transform.matrix),proj:v.projectionMatrix,vp:XRM.layer.getViewport(v)}));}
  else{simStep(dt);head=simHead();const W=cv.width,H=cv.height;eyes=simEyes(head,(XRM.layout===2?W:W>>1)/H);}
  XRM.views=eyes.map(e=>{const v=mkView(e.T,e.proj,map,org);v.vp=e.vp;return v;});const g=mkView(head,null,map,org);
@@ -2621,32 +2621,38 @@ XRM.input=function(fr){let any=false,fire=false,aim=false;PAD.ix=PAD.iz=PAD.lx=P
  if(!G.started&&any&&!XRM.latch){XRM.latch=1;if(G.boot===0)gotoBoot(1);else if(G.boot===1){G.pwBuf='Ali';submitPw();}else if(G.boot===2)startGame();}if(!any)XRM.latch=0;
  if(fire||XRM.fOn)MB[0]=fire;XRM.fOn=fire;if(aim||XRM.aOn)MB[2]=aim;XRM.aOn=aim;};
 // ---- capability detection (honest: only what the browser reports) ----
-XRM.detect=async function(){const c=XRM.cap;c.secure=window.isSecureContext;c.api=!!navigator.xr;c.vr=c.ar=false;
- if(navigator.xr){try{c.vr=await navigator.xr.isSessionSupported('immersive-vr');}catch(e){}try{c.ar=await navigator.xr.isSessionSupported('immersive-ar');}catch(e){}}XRM.ui();};
+XRM.detect=async function(){const c=XRM.cap,xr=navigator.xr,pv=c.vr+'|'+c.ar+'|'+c.api+'|'+c.secure;c.secure=window.isSecureContext;c.api=!!xr;let vr=false,ar=false;
+ if(xr){try{vr=!!await xr.isSessionSupported('immersive-vr');}catch(e){XRM.derr=String(e&&e.message||e);}try{ar=!!await xr.isSessionSupported('immersive-ar');}catch(e){}}
+ c.vr=vr;c.ar=ar;if(pv!==c.vr+'|'+c.ar+'|'+c.api+'|'+c.secure)XRM.ui();};
+// re-bind whenever an extension (Immersive Web Emulator etc.) swaps navigator.xr after page load
+XRM.bind=function(){const xr=navigator.xr;if(xr===XRM._xr)return;XRM._xr=xr;if(xr&&xr.addEventListener)xr.addEventListener('devicechange',()=>XRM.detect());XRM.detect();};
+XRM.status=()=>({kind:XRM.kind,mode:XRM.mode,secure:XRM.cap.secure,api:XRM.cap.api,vr:XRM.cap.vr,ar:XRM.cap.ar,blend:XRM.blend,features:XRM.feat,err:XRM.err,views:XRM.views.length});
 // ---- genuine WebXR session ----
 XRM.enter=async function(mode){if(XRM.sess||!navigator.xr)return;XRM.err='';try{XRM.sim=false;const ar=mode==='ar',opt=ar?['local-floor','anchors','hit-test','plane-detection','mesh-detection','hand-tracking','layers']:['local-floor','bounded-floor','hand-tracking','layers'];
-  await gl.makeXRCompatible();const s=await navigator.xr.requestSession(ar?'immersive-ar':'immersive-vr',{optionalFeatures:opt});
+  try{const ca=gl.getContextAttributes();if(gl.makeXRCompatible&&!(ca&&ca.xrCompatible))await gl.makeXRCompatible();}catch(e){}const s=await navigator.xr.requestSession(ar?'immersive-ar':'immersive-vr',{optionalFeatures:opt});
   XRM.layer=new XRWebGLLayer(s,gl,{antialias:false,depth:false,alpha:ar,framebufferScaleFactor:XRM.scale});s.updateRenderState({baseLayer:XRM.layer});
   try{XRM.ref=await s.requestReferenceSpace('local-floor');XRM.floor=true;}catch(e){XRM.ref=await s.requestReferenceSpace('local');XRM.floor=false;}
   XRM.sess=s;XRM.kind='webxr';XRM.mode=mode;XRM.blend=s.environmentBlendMode;XRM.feat=(s.enabledFeatures||[]).join(',');XRM.yaw=PL?PL.Pl.yaw:0;XRM.views=[];
-  s.addEventListener('end',()=>{XRM.sess=null;XRM.kind=XRM.sim?'sim':'none';XRM.fr=null;XRM.views=[];XRM.layer=null;last=0;requestAnimationFrame(loop);doResize();XRM.ui();});
-  const onF=(t,fr)=>{if(!XRM.sess)return;XRM.sess.requestAnimationFrame(onF);XRM.fr=fr;loop(t);};s.requestAnimationFrame(onF);XRM.ui();}
+  s.addEventListener('end',()=>{XRM.sess=null;XRM.inF=false;XRM.kind=XRM.sim?'sim':'none';XRM.fr=null;XRM.views=[];XRM.layer=null;last=0;requestAnimationFrame(loop);doResize();XRM.ui();});
+  const onF=(t,fr)=>{if(!XRM.sess)return;XRM.sess.requestAnimationFrame(onF);XRM.fr=fr;XRM.inF=true;try{loop(t);}finally{XRM.inF=false;}};s.requestAnimationFrame(onF);XRM.ui();}
  catch(e){XRM.err=String(e&&e.message||e);XRM.sess=null;XRM.kind=XRM.sim?'sim':'none';XRM.ui();}};
 XRM.setSim=function(on){if(XRM.sess)return;XRM.sim=on;XRM.kind=on?'sim':'none';XRM.views=[];if(on){XRM.yaw=PL?PL.Pl.yaw:0;XRM.hp=[0,0,0];XRM.hyaw=XRM.hpit=XRM.hroll=0;XRM.floor=false;}XRM.ui();};
 // ---- UI: VR button + capability panel (flat SVG overlay; visible on desktop only, never inside a headset) ----
 XRM.open=false;const xs=(t,a,p)=>{const n=document.createElementNS(NS,t);for(const k in a)k==='text'?n.textContent=a[k]:n.setAttribute(k,a[k]);p&&p.appendChild(n);return n;};
 XRM.ui=function(){let g=$('vrui');if(g)g.remove();g=xs('g',{id:'vrui','font-family':'monospace'},document.documentElement);const w=window.innerWidth,c=XRM.cap,Y=v=>v===null?'checking…':v?'YES':'NO';
  const B=(x,y,bw,t,fn,on)=>{const q=xs('g',{style:'cursor:pointer;opacity:'+(on===false?.4:1)},g);xs('rect',{x,y,width:bw,height:26,fill:'rgba(8,12,18,.85)',stroke:'#7fd1ff','stroke-width':1.5},q);xs('text',{x:x+bw/2,y:y+17,'text-anchor':'middle',fill:'#e8f4ff','font-size':11,'font-weight':'bold','pointer-events':'none',text:t},q);
-  q.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(on!==false)fn();});};
+  q.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});q.addEventListener('pointerup',e=>e.stopPropagation());q.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(on!==false)fn();});};
  B(w-64,10,54,'VR',()=>{XRM.open=!XRM.open;XRM.ui();});
- if(XRM.kind==='sim')xs('text',{x:window.innerWidth/2,y:window.innerHeight-14,'text-anchor':'middle',fill:'#ffd34d','font-size':12,'font-weight':'bold',text:'SIMULATED VR PREVIEW · NOT A WEBXR SESSION · mouse = head · IJKL move · U/O height · Z/X roll · Home reset · [ ] IPD '+(XRM.ipd*1000|0)+'mm · F10 layout'},g);
- if(!XRM.open)return;const x=w-300,L=['WebXR VR / MR PANEL','secure context (https/localhost): '+(c.secure?'YES':'NO'),'navigator.xr present: '+(c.api?'YES':'NO'),'immersive-vr supported: '+Y(c.vr),'immersive-ar (passthrough MR): '+Y(c.ar),'Meta Quest browser: '+(c.quest?'YES':'not detected'),'mode now: '+(XRM.kind==='webxr'?'REAL WEBXR ('+XRM.mode+', blend '+XRM.blend+')':XRM.kind==='sim'?'SIMULATOR (not WebXR)':'desktop'),XRM.feat?'granted: '+XRM.feat:'',XRM.err?'error: '+XRM.err:''];
- xs('rect',{x:x-8,y:44,width:292,height:L.length*15+150,fill:'rgba(4,8,14,.88)',stroke:'#7fd1ff','stroke-width':1.5},g);L.forEach((t,i)=>xs('text',{x,y:62+i*15,fill:i?'#cfe6f5':'#7fd1ff','font-size':11,text:t},g));let y=L.length*15+58;
- B(x,y,276,'ENTER IMMERSIVE VR (REAL WEBXR)',()=>XRM.enter('vr'),!!c.vr);B(x,y+32,276,'ENTER MR · SCAFFOLD (renders opaque)',()=>XRM.enter('ar'),!!c.ar);
- B(x,y+64,276,XRM.sim?'STOP VR SIMULATOR (F9)':'START VR SIMULATOR (F9)',()=>XRM.setSim(!XRM.sim));B(x,y+96,276,'SIM LAYOUT: '+['SIDE-BY-SIDE','CROSS-EYE SWAP','RED/CYAN ANAGLYPH'][XRM.layout]+' (F10)',()=>{XRM.layout=(XRM.layout+1)%3;XRM.ui();});};
-window.addEventListener('keydown',e=>{if(e.code==='F9'){e.preventDefault();XRM.setSim(!XRM.sim);}else if(e.code==='F10'){e.preventDefault();XRM.layout=(XRM.layout+1)%3;XRM.ui();}else if(e.code==='BracketLeft'||e.code==='BracketRight'){XRM.ipd=clamp(XRM.ipd+(e.code==='BracketRight'?.002:-.002),.05,.077);XRM.ui();}});
-window.addEventListener('resize',()=>XRM.ui());if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',()=>XRM.detect());
-XRM.detect();
+ if(XRM.kind==='sim')xs('text',{x:window.innerWidth/2,y:window.innerHeight-14,'text-anchor':'middle',fill:'#ffd34d','font-size':12,'font-weight':'bold',text:'SIMULATED VR PREVIEW · NOT A WEBXR SESSION · mouse = head · IJKL move · U/O height · Z/X roll · Home reset · [ ] IPD '+(XRM.ipd*1000|0)+'mm · F10 layout · F8 enter VR'},g);
+ if(!XRM.open)return;const x=w-300,L=['WebXR VR / MR PANEL','secure context (https/localhost): '+(c.secure?'YES':'NO'),'navigator.xr present: '+(c.api?'YES':'NO'),'immersive-vr supported: '+Y(c.vr),'immersive-ar (passthrough MR): '+Y(c.ar),'Meta Quest browser: '+(c.quest?'YES':'not detected'),'mode now: '+(XRM.kind==='webxr'?'REAL WEBXR ('+XRM.mode+', blend '+XRM.blend+')':XRM.kind==='sim'?'SIMULATOR (not WebXR)':'desktop'),XRM.feat?'granted: '+XRM.feat:'',XRM.err?'error: '+String(XRM.err).slice(0,44):'',XRM.err&&XRM.err.length>44?'  '+String(XRM.err).slice(44,88):''];
+ xs('rect',{x:x-8,y:44,width:292,height:L.length*15+186,fill:'rgba(4,8,14,.88)',stroke:'#7fd1ff','stroke-width':1.5},g);L.forEach((t,i)=>xs('text',{x,y:62+i*15,fill:i?'#cfe6f5':'#7fd1ff','font-size':11,text:t},g));let y=L.length*15+58;
+ B(x,y,276,'ENTER IMMERSIVE VR (F8)'+(c.vr?'':' · TRY ANYWAY'),()=>XRM.enter('vr'),true);B(x,y+32,276,'ENTER MR · SCAFFOLD'+(c.ar?'':' · TRY ANYWAY'),()=>XRM.enter('ar'),true);
+ B(x,y+64,276,XRM.sim?'STOP VR SIMULATOR (F9)':'START VR SIMULATOR (F9)',()=>XRM.setSim(!XRM.sim));B(x,y+96,276,'SIM LAYOUT: '+['SIDE-BY-SIDE','CROSS-EYE SWAP','RED/CYAN ANAGLYPH'][XRM.layout]+' (F10)',()=>{XRM.layout=(XRM.layout+1)%3;XRM.ui();});
+ B(x,y+128,276,'RE-CHECK WEBXR SUPPORT',()=>{XRM.bind();XRM.detect();});};
+window.addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();XRM.enter('vr');}else if(e.code==='F9'){e.preventDefault();XRM.setSim(!XRM.sim);}else if(e.code==='F10'){e.preventDefault();XRM.layout=(XRM.layout+1)%3;XRM.ui();}else if(e.code==='BracketLeft'||e.code==='BracketRight'){XRM.ipd=clamp(XRM.ipd+(e.code==='BracketRight'?.002:-.002),.05,.077);XRM.ui();}});
+window.addEventListener('resize',()=>XRM.ui());
+XRM.bind();setInterval(()=>{if(!XRM.sess){XRM.bind();XRM.detect();}},1500);window.addEventListener('focus',()=>XRM.detect());document.addEventListener('visibilitychange',()=>XRM.detect());
+if(/[?&#]autovr/.test(location.href))setTimeout(()=>XRM.enter('vr'),800);
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 ]]></script>
