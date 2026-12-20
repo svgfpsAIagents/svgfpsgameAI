@@ -144,7 +144,7 @@
     <text x="600" y="572" text-anchor="middle" fill="#004400" font-size="11" font-family="monospace">Purple crystals = +500 HP | Green crystals = +8 ammo</text>
     <text x="600" y="592" text-anchor="middle" fill="#003300" font-size="10" font-family="monospace">All rendered lines output as X/Y to Web Audio oscilloscope</text>
     <text x="600" y="610" text-anchor="middle" fill="#00cc66" font-size="12" font-family="monospace">Co-op: up to 5 online (N) | Enter = encrypted COMMS chat | F8 = VR (WebXR)</text>
-    <text x="600" y="630" text-anchor="middle" fill="#00aacc" font-size="12" font-family="monospace">VR: right trigger fire, left stick move, right stick snap-turn, wrist panel</text>
+    <text x="600" y="630" text-anchor="middle" fill="#00aacc" font-size="12" font-family="monospace">VR: R2 / R-trigger fire | D-pad or stick move | L1/R1 turn | A reload</text>
     <text x="600" y="487" text-anchor="middle" fill="#008800" font-size="12" font-family="monospace">Touch: Pad = WASD | Drag = Aim | Tap / FIRE = Shoot</text>
     </g>
     <g id="MB"></g>
@@ -1719,6 +1719,7 @@ function fillStr(f) {
 }
 var CVA = new Float64Array(80), CVB = new Float64Array(80), SPT = new Float64Array(64);
 var ordKeys = new Float64Array(MAXF);
+var polyCap = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) ? 1500 : MAX_POLYS, polyT = 0;   // adaptive on weak GPUs/CPUs
 var PP = new Float32Array(MAXF * 16), PM = new Uint8Array(MAXF);
 function ppSave(k, m) { PM[k] = m; var o = k * 16; for (var i = 0; i < m * 2; i++) PP[o + i] = SPT[i]; }
 function ppLoad(k) { var m = PM[k], o = k * 16; for (var i = 0; i < m * 2; i++) SPT[i] = PP[o + i]; return m; }
@@ -1808,8 +1809,9 @@ function renderWorldSVG() {
   }
   var view = ordKeys.subarray(0, cnt);
   view.sort();
-  var n = 0, drawn = 0;
-  for (var q = cnt - 1; q >= 0 && n < MAX_POLYS; q--) {
+  var n = 0, capN = Math.min(MAX_POLYS, polyCap, cnt);
+  for (var q = capN - 1; q >= 0; q--) {            // far -> near, but only the nearest capN faces
+
     k = view[q] % 8192;
     m = ppLoad(k);
     paintPoly(polyElems[n], k, m);
@@ -2123,7 +2125,55 @@ document.addEventListener("mousemove", function (ev) {
 });
 document.addEventListener("pointerlockchange", function () {});
 
-// ===================== XBOX GAMEPAD SUPPORT =====================
+// ===================== XBOX / DUALSENSE GAMEPAD SUPPORT =====================
+// Standard mapping (Xbox, DualSense, 8BitDo...): R2=fire, D-pad=move+strafe, sticks, A=reload.
+// Works on desktop, Android (Bluetooth pad) and inside a VR / Cardboard session.
+var PADXR = /oculus|meta quest|quest|touch controller|vive|valve index|openxr|pico|mixed reality|wmr|hololens/i;
+var PAD = { on: false, lx: 0, ly: 0, rx: 0, ry: 0, dx: 0, dz: 0, fire: false, a: false, b: false, x: false, y: false, l1: false, r1: false, start: false, sel: false };
+var padPrev = { start: false, a: false, fire: false };
+function padPick() {
+  var gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (var i = 0; i < gps.length; i++) {
+    var g = gps[i];
+    if (g && g.connected !== false && !PADXR.test(g.id || "")) return g;
+  }
+  return null;
+}
+function padBtn(g, i) { var b = g.buttons[i]; return !!b && (b.pressed || b.value > 0.5); }
+function padRead() {
+  var g = padPick(), P = PAD;
+  if (!g) { P.on = false; P.lx = P.ly = P.rx = P.ry = P.dx = P.dz = 0; P.fire = P.a = P.b = P.x = P.y = P.l1 = P.r1 = P.start = P.sel = false; return P; }
+  P.on = true; gamepadConnected = true;
+  var D = 0.18, ax = g.axes || [], nb = g.buttons ? g.buttons.length : 0;
+  P.lx = Math.abs(ax[0] || 0) > D ? ax[0] : 0; P.ly = Math.abs(ax[1] || 0) > D ? ax[1] : 0;
+  P.rx = Math.abs(ax[2] || 0) > D ? ax[2] : 0; P.ry = Math.abs(ax[3] || 0) > D ? ax[3] : 0;
+  var dU = false, dD = false, dL = false, dR = false;
+  if (nb >= 16) { dU = padBtn(g, 12); dD = padBtn(g, 13); dL = padBtn(g, 14); dR = padBtn(g, 15); }
+  else if (ax.length > 9) {                     // Android generic mapping: D-pad as a hat axis
+    var h = ax[9];
+    if (h > -1.05 && h < 1.05) { var k = Math.round((h + 1) * 3.5) & 7; dU = (k === 7 || k === 0 || k === 1); dR = (k >= 1 && k <= 3); dD = (k >= 3 && k <= 5); dL = (k >= 5 && k <= 7); }
+  } else if (ax.length > 7 && nb < 13) { dL = ax[6] < -0.5; dR = ax[6] > 0.5; dU = ax[7] < -0.5; dD = ax[7] > 0.5; }
+  P.dx = (dR ? 1 : 0) - (dL ? 1 : 0); P.dz = (dU ? 1 : 0) - (dD ? 1 : 0);
+  var t = g.buttons[7];
+  P.fire = !!t && (t.value > 0.3 || t.pressed);
+  P.a = padBtn(g, 0); P.b = padBtn(g, 1); P.x = padBtn(g, 2); P.y = padBtn(g, 3);
+  P.l1 = padBtn(g, 4); P.r1 = padBtn(g, 5); P.sel = padBtn(g, 8); P.start = padBtn(g, 9);
+  return P;
+}
+function padRumble(amp, ms) {
+  try {
+    var g = padPick();
+    if (g && g.vibrationActuator && g.vibrationActuator.playEffect)
+      g.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: amp, weakMagnitude: amp * 0.7 });
+  } catch (_) {}
+}
+// start / redeploy with the pad while the menu is up (flat view)
+function padMenuStart() {
+  var P = padRead();
+  var s = (P.start && !padPrev.start) || (P.a && !padPrev.a) || (P.fire && !padPrev.fire);
+  padPrev.start = P.start; padPrev.a = P.a; padPrev.fire = P.fire;
+  if (s && P.on && !active && !isGuest()) startGame();
+}
 window.addEventListener("gamepadconnected", function(e) {
   gamepadConnected = true;
 });
@@ -2135,10 +2185,9 @@ window.addEventListener("gamepaddisconnected", function(e) {
 });
 
 function pollGamepad(dt) {
-  var gps = navigator.getGamepads ? navigator.getGamepads() : [];
-  var gp = gps[0]; if (!gp) return;
+  var gp = padPick(); if (!gp) return;
+  gamepadConnected = true;
   var DEAD = 0.18;
-  if (XRon() && /oculus|meta|quest|touch|vive|index|openxr|pico/i.test(gp.id)) return;
   var canMove = !localDead;
   var lx = Math.abs(gp.axes[0]) > DEAD ? gp.axes[0] : 0;
   var ly = Math.abs(gp.axes[1]) > DEAD ? gp.axes[1] : 0;
@@ -2361,6 +2410,20 @@ document.addEventListener("touchcancel", function (ev) { onTouchEndLike(ev, true
 
 
 
+// ===================== ANDROID HELPERS =====================
+var wakeLock = null;
+function keepAwake() {
+  try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (w) { wakeLock = w; }).catch(function () {}); } catch (_) {}
+}
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && active) keepAwake(); });
+function goFullscreen() {
+  try {
+    if (document.fullscreenElement || !svgEl.requestFullscreen) return;
+    var p = svgEl.requestFullscreen();
+    if (p && p.then) p.then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (_) {} }).catch(function () {});
+  } catch (_) {}
+}
+
 // ===================== GAME STATE MANAGEMENT =====================
 var MENU_ORIG = null;
 function menuTexts() {
@@ -2397,6 +2460,8 @@ function startGame() {
   resetRun();
   generateWorld((Math.random() * 4294967295) >>> 0);
   beginRun();
+  keepAwake();
+  if (touchMode) goFullscreen();               // Android: hide the browser bars, lock landscape
   if (netRole() === "host") netNewGame();
   try {
     if (!XRon() && !touchMode) {
@@ -3605,6 +3670,7 @@ function xrRecenterRig() {
   XR.rig.ox = cam.x - v[0]; XR.rig.oz = cam.z - v[2];
 }
 function xrBuzz(hand, amp, ms) {
+  padRumble(amp, ms);
   try {
     if (!XR.sess) return;
     var want = hand === 0 ? 'right' : 'left';
@@ -3967,11 +4033,16 @@ async function xrEnter() {
     if (!glInit()) { mpMsg("WEBGL2 NEEDED FOR VR: " + GLR.err); return; }
     await GLR.gl.makeXRCompatible();
     var sess = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
+    if (/Android/i.test(navigator.userAgent) && XR.scale > 0.8) XR.scale = 0.75;   // phone GPUs
+    keepAwake();
     XR.layer = new XRWebGLLayer(sess, GLR.gl, { antialias: true, depth: true, alpha: false, framebufferScaleFactor: XR.scale });
     sess.updateRenderState({ baseLayer: XR.layer, depthNear: 0.05, depthFar: 40 });
     try { XR.ref = await sess.requestReferenceSpace("local-floor"); XR.floor = true; }
     catch (e) { XR.ref = await sess.requestReferenceSpace("local"); XR.floor = false; }
     sess.addEventListener("end", xrEnded);
+    XR.selDown = false; XR.hinted = false;
+    sess.addEventListener("selectstart", function () { XR.selDown = true; });
+    sess.addEventListener("selectend", function () { XR.selDown = false; });
     XR.sess = sess; XR.sim = false; XR.err = "";
     XR.rig.yaw = cam.yaw; XR.rig.ox = cam.x; XR.rig.oz = cam.z; XR.hp = [0, 1.6, 0];
     xrRecenterRig();
@@ -4011,6 +4082,7 @@ function xrPre(dt, frame) {
     cam.yaw = Math.atan2(fx[0], fx[2]); cam.pitch = Math.asin(clampN(fx[1], -1, 1));
   }
   XR.leftM = null; XR.wristM = null; XR.gunValid = false;
+  var padSeen = false;
   var moveX = 0, moveY = 0, turnX = 0, trig = false, a = false, b = false, xb = false, yb = false, lclick = false, held = false;
   for (var src of XR.sess.inputSources) {
     var sp = src.targetRaySpace ? frame.getPose(src.targetRaySpace, XR.ref) : null;
@@ -4024,6 +4096,7 @@ function xrPre(dt, frame) {
         XR.gunValid = true;
       }
       if (gp) {
+        padSeen = true;
         turnX = gp.axes.length > 2 ? gp.axes[2] : 0;
         trig = !!(gp.buttons[0] && gp.buttons[0].pressed);
         a = !!(gp.buttons[4] && gp.buttons[4].pressed); b = !!(gp.buttons[5] && gp.buttons[5].pressed);
@@ -4037,17 +4110,48 @@ function xrPre(dt, frame) {
         XR.wristM = mMul(Ml, mMul(mT(0, 2.4, 2.8), mMul(mBasis([1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, 0]), mRX(-0.45))));
       }
       if (gp) {
+        padSeen = true;
         moveX = gp.axes.length > 2 ? gp.axes[2] : 0; moveY = gp.axes.length > 3 ? gp.axes[3] : 0;
         xb = !!(gp.buttons[4] && gp.buttons[4].pressed); yb = !!(gp.buttons[5] && gp.buttons[5].pressed);
         lclick = !!(gp.buttons[3] && gp.buttons[3].pressed);
       }
     }
   }
+  // ---- Xbox / DualSense pad while in VR (phone Cardboard + Bluetooth pad): R2 fire, D-pad move/strafe, L1/R1 snap-turn
+  var pad = padRead();
+  if (pad.on) {
+    if (!XR.padHinted) { XR.padHinted = true; mpMsg("GAMEPAD: R2 FIRE \u00b7 D-PAD MOVE+STRAFE \u00b7 L1/R1 TURN \u00b7 A RELOAD"); }
+    moveX += pad.lx + pad.dx; moveY += pad.ly - pad.dz;
+    moveX = clampN(moveX, -1, 1); moveY = clampN(moveY, -1, 1);
+    if (Math.abs(pad.rx) > Math.abs(turnX)) turnX = pad.rx;
+    if (pad.r1) turnX = 1; else if (pad.l1) turnX = -1;
+    trig = trig || pad.fire; a = a || pad.a; b = b || pad.b; xb = xb || pad.x; yb = yb || pad.y; lclick = lclick || pad.sel;
+  }
+  if (XR.selDown) trig = true;                      // screen tap / headset button also fires
+  // ---- no hand controllers (phone Cardboard): head-mounted rifle + HUD; tap = fire, look down = walk (only without a pad)
+  XR.gaze = !padSeen && !pad.on;
+  if (pose && !XR.gunValid) {
+    XR.gunM = flatGunMatrix();
+    var fw = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+    var gmz = mPt(XR.gunM, 0, 0.25, MUZZLE_Z);
+    XR.aim = fw; XR.muz = [gmz[0], gmz[1], gmz[2]]; XR.gunValid = true;
+  }
+  if (pose && !XR.leftM) {
+    var Mh = mMul(mT(cam.x, cam.y, cam.z), mMul(mRY(cam.yaw), mRX(-cam.pitch)));
+    XR.wristM = mMul(Mh, mMul(mT(-7.2, -5.6, 10.5), mMul(mRY(0.55), mRX(-0.3))));
+  }
+  if (!padSeen) {
+    if (!XR.hinted && !pad.on) { XR.hinted = true; mpMsg("TAP / HEADSET BUTTON = FIRE \u00b7 LOOK DOWN TO WALK"); }
+    if (active && !localDead && !victory) {
+      if (XR.gaze && cam.pitch < -0.55) moveY = -1;
+      if (ammo <= 0 && reloadT <= 0) reloadT = 1.8;
+    }
+  }
   var DZ = 0.18;
   if (Math.abs(moveX) < DZ) moveX = 0; if (Math.abs(moveY) < DZ) moveY = 0;
   // ---- menu / game start
   if (!active) {
-    if (trig && !XR.prevTrig && !isGuest()) startGame();
+    if (((trig && !XR.prevTrig) || (pad.on && ((pad.start && !XR.prevStart) || (pad.a && !XR.prevPadA)))) && !isGuest()) startGame();
   } else if (!localDead && !victory) {
     // locomotion (head-relative), collision handled on the head position
     if (moveX || moveY) {
@@ -4075,6 +4179,7 @@ function xrPre(dt, frame) {
   }
   if (yb && !XR.prevY) XR.comfort = !XR.comfort;
   if (lclick && !XR.prevL) XR.wristOn = !XR.wristOn;
+  XR.prevStart = pad.start; XR.prevPadA = pad.a;
   XR.prevTrig = trig; XR.prevA = a; XR.prevB = b; XR.prevX = xb; XR.prevY = yb; XR.prevL = lclick;
   var tv = (XR.comfort && (moveX || moveY) && active && !localDead) ? 0.75 : 0;
   XR.vig += (tv - XR.vig) * Math.min(1, dt * 6);
@@ -4218,6 +4323,7 @@ function frameStep(t, xrFrame) {
   if (inXR && xrFrame) xrPre(dt, xrFrame);
   if (!inXR) mpUpdateUI();
   if (!active) {
+    if (!inXR) padMenuStart();
     if (!inXR && !XR.sim && !hudClearedFor) { hideAllSVG(); gUI.innerHTML = ""; rFlash.setAttribute("opacity", "0"); hudClearedFor = true; }
     if (netRole() !== "off") { if (toastT > 0) toastT -= dt; syncLocalRec(); MP.frame(dt); if (netRole() === "guest") MP.mirrorSys(dt); }
     if (inXR) {
@@ -4251,6 +4357,11 @@ function frameStep(t, xrFrame) {
     pollGamepad(dt);
     pollTouch();
     cam.y = EYE_H;
+  }
+  if (!inXR && !XR.sim && t - polyT > 1000) {            // adaptive quality: keep phones playable
+    polyT = t;
+    if (fpsNow < 28 && polyCap > 450) polyCap = Math.max(450, polyCap * 0.8);
+    else if (fpsNow > 52 && polyCap < MAX_POLYS) polyCap = Math.min(MAX_POLYS, polyCap * 1.15);
   }
   effFocal = BASE_FOCAL * (1 - fovKick);
   setCamTrig();
@@ -4302,7 +4413,7 @@ requestAnimationFrame(rafLoop);
   if (/[?&]sim/.test(q)) setTimeout(function () { if (!XR.sim) simToggle(); }, 900);
 })();
 
-if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
+if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, get ammo() { return ammo; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
 
 })();
   ]]></script>
