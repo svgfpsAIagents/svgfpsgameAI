@@ -2129,7 +2129,7 @@ document.addEventListener("pointerlockchange", function () {});
 // Standard mapping (Xbox, DualSense, 8BitDo...): R2=fire, D-pad=move+strafe, sticks, A=reload.
 // Works on desktop, Android (Bluetooth pad) and inside a VR / Cardboard session.
 var PADXR = /oculus|meta quest|quest|touch controller|vive|valve index|openxr|pico|mixed reality|wmr|hololens/i;
-var PAD = { on: false, lx: 0, ly: 0, rx: 0, ry: 0, dx: 0, dz: 0, fire: false, a: false, b: false, x: false, y: false, l1: false, r1: false, start: false, sel: false };
+var GPAD = { on: false, lx: 0, ly: 0, rx: 0, ry: 0, dx: 0, dz: 0, fire: false, a: false, b: false, x: false, y: false, l1: false, r1: false, start: false, sel: false };
 var padPrev = { start: false, a: false, fire: false };
 function padPick() {
   var gps = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -2141,7 +2141,7 @@ function padPick() {
 }
 function padBtn(g, i) { var b = g.buttons[i]; return !!b && (b.pressed || b.value > 0.5); }
 function padRead() {
-  var g = padPick(), P = PAD;
+  var g = padPick(), P = GPAD;
   if (!g) { P.on = false; P.lx = P.ly = P.rx = P.ry = P.dx = P.dz = 0; P.fire = P.a = P.b = P.x = P.y = P.l1 = P.r1 = P.start = P.sel = false; return P; }
   P.on = true; gamepadConnected = true;
   var D = 0.18, ax = g.axes || [], nb = g.buttons ? g.buttons.length : 0;
@@ -4413,7 +4413,7 @@ requestAnimationFrame(rafLoop);
   if (/[?&]sim/.test(q)) setTimeout(function () { if (!XR.sim) simToggle(); }, 900);
 })();
 
-if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, get ammo() { return ammo; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
+if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, touchToSvg: touchToSvg, FIREB: FIREB, TGL_PAD: TGL_PAD, PADT: PAD, get tUI() { return touchUIOn; }, get tPad() { return touchPadOn; }, get tFire() { return touchFireCount; }, get fireCD() { return fireCD; }, get reloadT() { return reloadT; }, get dead() { return localDead; }, get tmx() { return touchMX; }, get tmz() { return touchMZ; }, get ammo() { return ammo; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
 
 })();
   ]]></script>
