@@ -1333,48 +1333,47 @@ function updateBlastWaves(dt) {
 }
 
 // ===================== PICKUPS (authoritative side only) =====================
-function updatePickups(dt) {
-  var i, k, c, t, dx, dz;
-  for (i = 0; i < crystals.length; i++) {
-    c = crystals[i];
-    if (!c.alive) {
-      c.rt -= dt;
-      if (c.rt <= 0) {
-        var s = randomOpenSpot(false);
-        c.x = s.x; c.z = s.z; c.alive = true;
-        netEv({ t: "cr", k: 0, i: i, x: r1(c.x), z: r1(c.z), a: 1 });
-      }
-      continue;
-    }
-    for (k = 0; k < TG.length; k++) {
-      t = TG[k]; dx = c.x - t.x; dz = c.z - t.z;
-      if (dx * dx + dz * dz < 900) {
-        c.alive = false; c.rt = 5; score += 100;
-        if (!t.p) ammo += 8; else sendR(t.p.peer.dcR, { t: "pk", k: "a", v: 8 });
-        netEv({ t: "cr", k: 0, i: i, x: r1(c.x), z: r1(c.z), a: 0 });
-        break;
-      }
-    }
+// grantPickup: the single place that hands out a crystal. t = { x, z, p } (p = null for the host's own soldier)
+function grantPickup(kind, i, t) {
+  var c = (kind ? healthCrystals : crystals)[i];
+  if (!c || !c.alive) return false;
+  c.alive = false;
+  if (!kind) {
+    c.rt = 5; score += 100;
+    if (!t.p) ammo += 8; else sendR(t.p.peer.dcR, { t: "pk", k: "a", v: 8 });
+  } else {
+    c.rt = 8; score += 50;
+    if (!t.p) health = Math.min(999, health + 500);
+    else { t.p.hp = Math.min(999, t.p.hp + 500); sendR(t.p.peer.dcR, { t: "pk", k: "h", v: 500, hp: t.p.hp }); }
   }
-  for (i = 0; i < healthCrystals.length; i++) {
-    c = healthCrystals[i];
-    if (!c.alive) {
-      c.rt -= dt;
-      if (c.rt <= 0) {
-        var s2 = randomOpenSpot(false);
-        c.x = s2.x; c.z = s2.z; c.alive = true;
-        netEv({ t: "cr", k: 1, i: i, x: r1(c.x), z: r1(c.z), a: 1 });
+  netEv({ t: "cr", k: kind, i: i, x: r1(c.x), z: r1(c.z), a: 0 });
+  return true;
+}
+function updatePickups(dt) {
+  var i, k, c, t, dx, dz, kind, arr, r2, px, pz, d2;
+  for (kind = 0; kind < 2; kind++) {
+    arr = kind ? healthCrystals : crystals;
+    r2 = kind ? 1225 : 900;
+    for (i = 0; i < arr.length; i++) {
+      c = arr[i];
+      if (!c.alive) {
+        c.rt -= dt;
+        if (c.rt <= 0) {
+          var s = randomOpenSpot(false);
+          c.x = s.x; c.z = s.z; c.alive = true;
+          netEv({ t: "cr", k: kind, i: i, x: r1(c.x), z: r1(c.z), a: 1 });
+        }
+        continue;
       }
-      continue;
-    }
-    for (k = 0; k < TG.length; k++) {
-      t = TG[k]; dx = c.x - t.x; dz = c.z - t.z;
-      if (dx * dx + dz * dz < 1225) {
-        c.alive = false; c.rt = 8; score += 50;
-        if (!t.p) health = Math.min(999, health + 500);
-        else { t.p.hp = Math.min(999, t.p.hp + 500); sendR(t.p.peer.dcR, { t: "pk", k: "h", v: 500, hp: t.p.hp }); }
-        netEv({ t: "cr", k: 1, i: i, x: r1(c.x), z: r1(c.z), a: 0 });
-        break;
+      for (k = 0; k < TG.length; k++) {
+        t = TG[k];
+        // remote players: test both the smoothed and the latest reported position, with a lag allowance
+        d2 = (c.x - t.x) * (c.x - t.x) + (c.z - t.z) * (c.z - t.z);
+        if (t.p) {
+          var d3 = (c.x - t.p.tx) * (c.x - t.p.tx) + (c.z - t.p.tz) * (c.z - t.p.tz);
+          if (d3 < d2) d2 = d3;
+          if (d2 < r2 * 1.7 && grantPickup(kind, i, t)) break;
+        } else if (d2 < r2 && grantPickup(kind, i, t)) break;
       }
     }
   }
@@ -2739,6 +2738,14 @@ function hostRecv(p, d) {
   }
   if (!rec) return;
   if (m.t === 'sh') { remoteShot(rec, m); return; }
+  if (m.t === 'pu') {                               // guest walked onto a crystal: validate against its last reported position
+    if (rec.dead || !rec.ready) return;
+    var pk = m.k ? 1 : 0, pc = (pk ? healthCrystals : crystals)[m.i | 0];
+    if (!pc || !pc.alive) return;
+    var pdx = pc.x - rec.tx, pdz = pc.z - rec.tz;
+    if (pdx * pdx + pdz * pdz < 70 * 70) grantPickup(pk, m.i | 0, { x: rec.x, z: rec.z, p: rec });
+    return;
+  }
   if (m.t === 'rev') return;
   if (m.t === 'bye') { hostDrop(p, true); return; }
 }
@@ -2856,7 +2863,13 @@ MP.hostTick = function (dt, now) {
   }
   if (now - this.tSt >= 200) {
     this.tSt = now;
-    var sp = JSON.stringify(stPacket());
+    var spk = stPacket();
+    if (now - (this.tPick || 0) >= 2000) {
+      this.tPick = now;
+      spk.cr = crystals.map(function (c) { return [r1(c.x), r1(c.z), c.alive ? 1 : 0]; });
+      spk.hc = healthCrystals.map(function (c) { return [r1(c.x), r1(c.z), c.alive ? 1 : 0]; });
+    }
+    var sp = JSON.stringify(spk);
     for (var p3 of this.peers.values()) if (p3.ent && p3.dcR && p3.dcR.readyState === 'open') { try { p3.dcR.send(sp); } catch (_) {} }
   }
   if (this.evq.length && now - this.tEv >= 33) {
@@ -2997,7 +3010,7 @@ function guestRecv(d) {
     players.length = 0; players[m.slot] = rec0; enemyMap = {}; droneMap = {};
     coopN = m.n || 2;
     if (MP.reconn && active && worldSeed === m.seed) {
-      MP.reconn = false; cam.x = m.x; cam.z = m.z; localDead = false; health = m.hp || health;
+      MP.reconn = false; cam.x = m.x; cam.z = m.z; localDead = false; health = m.hp || health; applyPickupArrays(m);
       MP.ui.open = false; mpMsg('RECONNECTED'); return;
     }
     MP.reconn = false;
@@ -3016,6 +3029,7 @@ function guestRecv(d) {
   }
   if (m.t === 'go') { gameOver(true, m.i); return; }
   if (m.t === 'st') {
+    if (m.cr) applyPickupArrays(m);
     wave = m.w; kills = m.k; score = m.sc; gameTime = m.gt; waveRobotsSpawned = m.ws[0]; waveDronesSpawned = m.ws[1];
     coopN = m.n || coopN; victory = !!m.v;
     for (var i = 0; i < m.r.length; i++) {
@@ -3124,6 +3138,23 @@ MP.mirrorSys = function (dt) {
   }
   for (i = crystals.length - 1; i >= 0; i--) {}
 };
+// guest-side: walking onto a crystal asks the host immediately (does not wait for the host's frame loop)
+MP.guestPickups = function (now) {
+  if (localDead || !this.joined || !this.dcR) return;
+  for (var kind = 0; kind < 2; kind++) {
+    var arr = kind ? healthCrystals : crystals, r = kind ? 33 : 29;
+    for (var i = 0; i < arr.length; i++) {
+      var c = arr[i];
+      if (!c.alive) continue;
+      var dx = c.x - cam.x, dz = c.z - cam.z;
+      if (dx * dx + dz * dz < r * r && now - (c.reqT || 0) > 500) {
+        c.reqT = now;
+        sendR(this.dcR, { t: 'pu', k: kind, i: i });
+        c.alive = false;                          // optimistic: the host's 'cr' event / 2s resync corrects it if refused
+      }
+    }
+  }
+};
 MP.guestSend = function (now) {
   var dc = this.dcU;
   if (!dc || dc.readyState !== 'open' || !this.joined || now - this.lastIn < 33) return;
@@ -3199,7 +3230,7 @@ MP.frame = function (dt) {
     st.n = 0; st.b = 0; st.gap = 0; st.t0 = now;
   }
   if (this.role === 'host') this.hostTick(dt, now);
-  else if (this.role === 'guest') { this.guestSend(now); this.guestWatch(now); }
+  else if (this.role === 'guest') { this.guestSend(now); this.guestWatch(now); this.guestPickups(now); }
 };
 // keep the network alive while the tab is in the background (rAF is throttled there)
 setInterval(function () {
@@ -4413,7 +4444,7 @@ requestAnimationFrame(rafLoop);
   if (/[?&]sim/.test(q)) setTimeout(function () { if (!XR.sim) simToggle(); }, 900);
 })();
 
-if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, touchToSvg: touchToSvg, FIREB: FIREB, TGL_PAD: TGL_PAD, PADT: PAD, get tUI() { return touchUIOn; }, get tPad() { return touchPadOn; }, get tFire() { return touchFireCount; }, get fireCD() { return fireCD; }, get reloadT() { return reloadT; }, get dead() { return localDead; }, get tmx() { return touchMX; }, get tmz() { return touchMZ; }, get ammo() { return ammo; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
+if (/[?&]debug/.test(location.search)) window.__g = { players: players, cam: cam, mkRec: mkRec, get enemies() { return enemies; }, get drones() { return drones; }, startGame: startGame, get active() { return active; }, set health(v) { health = v; }, MP: MP, XR: XR, gameOver: gameOver, hurtLocal: hurtLocal, netHurtRemote: netHurtRemote, get coopN() { return coopN; }, get TG() { return TG; }, get buildings() { return buildings; }, get score() { return score; }, touchToSvg: touchToSvg, FIREB: FIREB, TGL_PAD: TGL_PAD, PADT: PAD, get tUI() { return touchUIOn; }, get tPad() { return touchPadOn; }, get tFire() { return touchFireCount; }, get fireCD() { return fireCD; }, get reloadT() { return reloadT; }, get dead() { return localDead; }, get tmx() { return touchMX; }, get tmz() { return touchMZ; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, get crystals() { return crystals; }, get hcrystals() { return healthCrystals; }, set cx(v) { cam.x = v; }, set cz(v) { cam.z = v; }, get localDead() { return localDead; }, get downT() { return downT; }, get health() { return health; }, spawnEnemy: spawnEnemy, spawnDrone: spawnDrone, xrEnter: xrEnter, xrToggle: xrToggle, get wave() { return wave; } };
 
 })();
   ]]></script>
