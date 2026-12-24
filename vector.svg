@@ -13,7 +13,7 @@ button:hover,button:focus-visible,button.on{background:#8fe3ff;color:#04182e;tex
 <div id="menu"><h1>ZIZ CORP RACER</h1><p>Tactical attack vehicle</p>
 <div class="r" id="worlds"><button class="on">Serpent tunnel</button><button>Tarantula pass</button><button>Disc city</button></div>
 <div class="r"><button id="go">Launch</button><button id="host">Host squad (up to 5)</button><input id="code" placeholder="Room code" size="10"/><button id="join">Join</button><button id="vr">Enter VR</button></div>
-<p id="msg">Mouse or WASD steer, click or Space fire, Shift boost, E mine, Q weapon, C camera, N day/night, Esc menu.<br/>Gamepad: left stick, RT fire, LT boost, A mine, X weapon, Y camera, Start menu.</p></div>
+<p id="msg">Mouse or WASD steer, click or Space fire, Shift boost, X brake, E mine, Q weapon, C camera, N day/night, Esc menu.<br/>Gamepad: left stick, RT fire, LT boost, LB brake, A mine, X weapon, Y camera, Start menu.</p></div>
 <button id="fpv" style="position:fixed;top:12px;right:16px">FPV view</button>
 <button id="fpv" style="position:fixed;top:12px;right:16px">FPV view</button></div></foreignObject>
 <script href="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -46,9 +46,10 @@ const MAX=1500,F=k=>new Float32Array(MAX),[X,Y,Z,VX,VY,VZ,T,L,H,S]=Array.from({l
 const OCTW=1,OCTF=2,SPIDER=3,DRONE=4,BOLT=5,EBOLT=6,MINE=7,PART=8,PICK=9;let uid=1;
 const WYV=10,TITAN=11,TROOP=12,rad=k=>k==TITAN?8:5,OFF=[0,-7,7,-14,14],PC=[[.4,.7,1],[1,.75,.1],[.3,1,.45],[1,.4,.8],[1,.3,.2]];
 const enemy=k=>(k>0&&k<5)||k>=10,synced=k=>enemy(k)||k==EBOLT||k==PICK;
-function add(k,x,y,z,vx=0,vy=0,vz=0,life=999,hp=1,s=0,col){for(let i=0;i<MAX;i++)if(!K[i]){K[i]=k;X[i]=x;Y[i]=y;Z[i]=z;VX[i]=vx;VY[i]=vy;VZ[i]=vz;T[i]=0;L[i]=life;H[i]=hp;S[i]=s;COL[i]=col;ID[i]=uid++;return i}return -1}
+function add(k,x,y,z,vx=0,vy=0,vz=0,life=999,hp=1,s=0,col){for(let i=0;i<MAX;i++)if(!K[i]){K[i]=k;X[i]=x;Y[i]=y;Z[i]=z;VX[i]=vx;VY[i]=vy;VZ[i]=vz;T[i]=0;L[i]=life;H[i]=hp;S[i]=s;COL[i]=col;ID[i]=uid++;CH[i]=0;return i}return -1}
 /* worlds */
-const path=z=>W==0?tc(z):W==1?[pc(z),0]:[0,0];
+let base=0;const zoneAt=z=>(base+Math.floor(max(0,-z)/3000))%3,path=z=>{const w=zoneAt(z);return w==0?tc(z):w==1?[pc(z),0]:[0,0]};
+const CH=new Int32Array(1500),live=new Set(),dead=new Set();
 const tc=z=>[18*sin(z*.006),12*sin(z*.009)],pc=z=>40*sin(z*.004);
 const ground=(x,z)=>-24+min(62,max(0,abs(x-pc(z))-24)*1.3)+4*sin(x*.11)*cos(z*.07);
 function building(col,row){const h=30+hash(col*7+row*13)*75,w=18+hash(col+row*31)*10;return{x:col*44+(col<0?22:-22),z:row*52,w,d:26,h}}
@@ -63,17 +64,17 @@ face([[x0,-24,z1],[x1,-24,z1],[x1,t,z1],[x0,t,z1]],f,edge);for(const x of[x0,x1]
 for(let y=-18;y<t-3;y+=7){const lit=night?[1,.8,.35]:[.35,.55,.85];line([x0+2,y,z1+.1],[x1-2,y,z1+.1],lit);line([b.x<0?x1+.1:x0-.1,y,z1-2],[b.x<0?x1+.1:x0-.1,y,z2+2],lit)}}
 const z=r*52;face([[-100,-24,z],[100,-24,z],[100,-24,z-52],[-100,-24,z-52]],night?[.05,.05,.07]:[.4,.45,.55],edge);for(let n=0;n<52;n+=13)line([0,-23.8,z-n],[0,-23.8,z-n-6],[1,.9,.4])}}}
 /* state */
-const me={slot:0,turbo:0,pit:0,x:0,y:0,z:0,hp:100,score:0,wp:0,lv:1,mines:5,roll:0,cd:0,mcd:0};
+const me={slow:0,slot:0,turbo:0,pit:0,x:0,y:0,z:0,hp:100,score:0,wp:0,lv:1,mines:5,roll:0,cd:0,mcd:0};
 let W=0,play=false,fps=false,nightShift=0,clock=0,next=-90,sector=0,peer,conns=[],host=false,guest=false,others={},fx=[],wave=0,hostZ=null,xr=null,ref,mx=0,my=0,fire=false,shake=0,note='';
-function start(){K.fill(0);me.slot=host?0:me.slot;Object.assign(me,{turbo:0,x:0,y:0,z:0,hp:100,score:0,lv:1,mines:5});next=-90;sector=0;mx=my=0;play=true;$('menu').style.display='none';ac=ac||new AudioContext();ac.resume()}
+function start(){K.fill(0);live.clear();dead.clear();W=base;me.slot=host?0:me.slot;Object.assign(me,{slow:0,turbo:0,x:0,y:0,z:0,hp:100,score:0,lv:1,mines:5});next=-90;sector=0;mx=my=0;play=true;$('menu').style.display='none';ac=ac||new AudioContext();ac.resume()}
 const menu=m=>{play=false;$('menu').style.display='flex';if(m)$('msg').textContent=m};
 /* audio and rumble */
 let ac;function sfx(f,d,type='square',v=.06){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/5,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}
 function rumble(m,ms){for(const p of navigator.getGamepads())p?.vibrationActuator?.playEffect('dual-rumble',{duration:ms,strongMagnitude:m,weakMagnitude:m});if(xr)for(const s of xr.inputSources)s.gamepad?.hapticActuators?.[0]?.pulse(m,ms)}
-function boom(x,y,z,col,send=true){for(let i=0;i<60;i++){const a=R()*PI*2,b=R()*2-1,v=15+R()*35,q=(1-b*b)**.5;add(PART,x,y,z,cos(a)*q*v,b*v,sin(a)*q*v,.4+R()*.8,1,0,i%3?col:[1,1,1])}add(PART,x,y,z,0,0,0,.5,1,1,col);sfx(160,.5,'sawtooth',.12);if(send&&host)fx.push([x,y,z,col])}
-function hurt(d){me.hp-=d;shake=.3;rumble(.8,150);sfx(90,.2,'sawtooth',.1);if(me.hp<=0){boom(me.x,me.y,me.z,[1,.5,.2]);if(peer)me.hp=100;else menu('Ship lost. Score '+me.score+'. Pick a world and fly again.')}}
+function boom(x,y,z,col,send=true){for(let i=0;i<60;i++){const a=R()*PI*2,b=R()*2-1,v=15+R()*35,q=(1-b*b)**.5;add(PART,x,y,z,cos(a)*q*v,b*v,sin(a)*q*v,.4+R()*.8,1,0,i%3?col:[1,1,1])}add(PART,x,y,z,0,0,0,.5,1,1,col);if(abs(z-me.z)<200)sfx(160,.5,'sawtooth',.12);if(send&&host)fx.push([x,y,z,col])}
+function hurt(d){me.hp-=d;me.slow=2;shake=.3;rumble(.8,150);sfx(90,.2,'sawtooth',.1);if(me.hp<=0){boom(me.x,me.y,me.z,[1,.5,.2]);if(peer)me.hp=100;else menu('Ship lost. Score '+me.score+'. Pick a world and fly again.')}}
 function damage(i,d){if(guest){conns[0].send({hit:ID[i],d});boom(X[i],Y[i],Z[i],[1,.9,.4],false);return}
-if((H[i]-=d)>0){sfx(500,.05);return}boom(X[i],Y[i],Z[i],K[i]==TITAN?[.3,1,.4]:K[i]==WYV?[.7,.4,1]:K[i]<3?[1,.35,.8]:K[i]==SPIDER?[1,.6,.15]:[.3,.9,1]);if(R()<.35)add(PICK,X[i],Y[i],Z[i],0,0,0,20,1,R()*3|0);K[i]=0;me.score+=100}
+if((H[i]-=d)>0){sfx(500,.05);return}boom(X[i],Y[i],Z[i],K[i]==TITAN?[.3,1,.4]:K[i]==WYV?[.7,.4,1]:K[i]<3?[1,.35,.8]:K[i]==SPIDER?[1,.6,.15]:[.3,.9,1]);if(CH[i])dead.add(CH[i]);const drop=R()<.35&&[X[i],Y[i],Z[i]];K[i]=0;if(drop)add(PICK,...drop,0,0,0,20,1,R()*3|0);me.score+=100}
 /* weapons */
 function shoot(){const w=me.wp,n=w==1?2*me.lv+1:me.lv>2?4:2;me.cd=[.11,.24,.4][w];
 for(let i=0;i<n;i++){const o=i-(n-1)/2;let vx=w==1?o*28:0,vy=0,best=.2,t=-1;for(let e=0;e<MAX;e++)if(enemy(K[e])&&Z[e]<me.z-6){const a=hypot(X[e]-me.x,Y[e]-me.y)/(me.z-Z[e]);if(a<best){best=a;t=e}}
@@ -82,28 +83,32 @@ add(BOLT,me.x+(w==1?0:o*1.8),me.y,me.z-3,vx,vy,-320,1.3,w==2?3+me.lv:1,w==2?1:0,
 sfx([900,600,300][w],.12);rumble(.15,40)}
 function drop(){if(me.mines<1)return;me.mines--;me.mcd=.5;add(MINE,me.x,me.y-1,me.z-4,0,0,-90,7,4);sfx(220,.3,'triangle',.15)}
 /* systems */
-function spawn(){while(next>me.z-430&&play){const z=next,a=R()*PI*2;next-=max(16,34-sector*4);
-if(++wave%4==2){if(W==0){const[cx,cy]=tc(z);add(WYV,cx,cy,z,0,0,0,999,6,a)}if(W==1){const x=pc(z)+(R()-.5)*24;add(TITAN,x,ground(x,z)+9,z,0,0,0,999,14,a)}if(W==2)add(TROOP,(R()-.5)*16,R()*16-4,z,0,0,0,999,5,a)}
-if(wave%9==4){const c=path(z);add(PICK,cl(me.x-path(me.z)[0],-12,12)+c[0],W==2?me.y:W==1?ground(c[0],z)+14:c[1],z,0,0,0,30,1,3)}
-if(W==0){const[cx,cy]=tc(z),wall=R()<.5,r=wall?24:R()*14;add(wall?OCTW:OCTF,cx+cos(a)*r,cy+sin(a)*r,z,0,0,0,999,3,a)}
-if(W==1){const x=pc(z)+(R()-.5)*60;add(SPIDER,x,ground(x,z)+2.5,z,0,0,0,999,4,a)}
-if(W==2)add(DRONE,(R()-.5)*18,R()*30-8,z,0,0,0,999,2,a)
-if(R()<.12)add(PICK,me.x+(R()-.5)*16,me.y+(R()-.5)*10,z,0,0,0,30,1,R()*3|0)}}
+function spawn(){for(const p of targets())for(let c=max(3,Math.floor(-p.z/30));c<(-p.z+430)/30;c++){if(live.has(c)||dead.has(c))continue;live.add(c);
+const z=-c*30,w=zoneAt(z),h=n=>hash(c*n+base),a=h(3)*PI*2,sp=c%4==2;let i;
+if(c%9==4){const q=path(z);i=add(PICK,q[0]+(h(5)-.5)*16,w==1?ground(q[0],z)+14:q[1],z,0,0,0,999,1,3)}
+else if(w==0){const[cx,cy]=tc(z),wall=h(7)<.5,d=wall?24:h(11)*14;i=sp?add(WYV,cx,cy,z,0,0,0,999,6,a):add(wall?OCTW:OCTF,cx+cos(a)*d,cy+sin(a)*d,z,0,0,0,999,3,a)}
+else if(w==1){const x=pc(z)+(h(13)-.5)*(sp?24:60);i=add(sp?TITAN:SPIDER,x,ground(x,z)+(sp?9:2.5),z,0,0,0,999,sp?14:4,a)}
+else i=add(sp?TROOP:DRONE,(h(17)-.5)*18,h(19)*28-8,z,0,0,0,999,sp?5:2,a);
+if(i>=0)CH[i]=c}}
+const near=(x,z)=>targets().reduce((b,p)=>hypot(p.x-x,p.z-z)<hypot(b.x-x,b.z-z)?p:b);
 function targets(){return[me,...Object.values(others)]}
-function update(dt,i){const k=K[i];if(!k)return;T[i]+=dt;if((L[i]-=dt)<0||Z[i]>me.z+40){if(k==MINE)boom(X[i],Y[i],Z[i],[1,.7,.2]);if(!(guest&&synced(k)))K[i]=0;return}
+function update(dt,i){const k=K[i];if(!k)return;T[i]+=dt;const far=synced(k)?!guest&&!targets().some(p=>Z[i]>p.z-520&&Z[i]<p.z+40):Z[i]>me.z+40;
+if((L[i]-=dt)<0||far){if(k==MINE)boom(X[i],Y[i],Z[i],[1,.7,.2]);if(!(guest&&synced(k))){live.delete(CH[i]);K[i]=0}return}
+if(guest&&enemy(k)&&hypot(X[i]-me.x,Y[i]-me.y,Z[i]-me.z)<rad(k)){hurt(18);damage(i,9);return}
 if(guest&&synced(k)&&k!=EBOLT&&k!=PICK)return;
-if(k==SPIDER){const g=ground(X[i],Z[i])+2.5,d=me.z-Z[i];if(Y[i]<=g){Y[i]=g;VY[i]=0;VX[i]=cl(me.x-X[i],-9,9);VZ[i]=cl(d,-5,5);if(d>20&&d<130&&R()<dt){VY[i]=34;VX[i]=(me.x-X[i])*.9;VZ[i]=12}}else VY[i]-=32*dt}
+const p=enemy(k)?near(X[i],Z[i]):me;
+if(k==SPIDER){const g=ground(X[i],Z[i])+2.5,d=p.z-Z[i];if(Y[i]<=g){Y[i]=g;VY[i]=0;VX[i]=cl(p.x-X[i],-9,9);VZ[i]=cl(d,-5,5);if(d>20&&d<130&&R()<dt){VY[i]=34;VX[i]=(p.x-X[i])*.9;VZ[i]=12}}else VY[i]-=32*dt}
 if(k==WYV){VX[i]=sin(T[i]*.9+S[i])*13;VY[i]=cos(T[i]*1.4+S[i])*8;VZ[i]=8}
-if(k==TITAN){VX[i]=cl(me.x-X[i],-4,4);VZ[i]=3;VY[i]=0;Y[i]=ground(X[i],Z[i])+9}
-if(k==TROOP){VX[i]=cl(me.x+sin(T[i]*1.5+S[i])*12-X[i],-14,14);VY[i]=cl(me.y+cos(T[i]*2)*6-Y[i],-10,10);VZ[i]=me.z-Z[i]<70?-28:0}
+if(k==TITAN){VX[i]=cl(p.x-X[i],-4,4);VZ[i]=3;VY[i]=0;Y[i]=ground(X[i],Z[i])+9}
+if(k==TROOP){VX[i]=cl(p.x+sin(T[i]*1.5+S[i])*12-X[i],-14,14);VY[i]=cl(p.y+cos(T[i]*2)*6-Y[i],-10,10);VZ[i]=p.z-Z[i]<70?-28:0}
 if(k==DRONE){VX[i]=sin(T[i]*1.7+S[i])*14;VY[i]=cos(T[i]*2.3+S[i])*9;VZ[i]=sin(T[i]+S[i])*12}
 if(k==OCTF){VX[i]=sin(T[i]+S[i])*5;VY[i]=cos(T[i]*1.3)*5}
 X[i]+=VX[i]*dt;Y[i]+=VY[i]*dt;Z[i]+=VZ[i]*dt;
 if(k==PART){VX[i]*=.96;VY[i]*=.96;VZ[i]*=.96}
-if(enemy(k)){const d=me.z-Z[i];if(d>25&&d<170&&R()<dt*(.35+sector*.1)){const p=targets()[R()*targets().length|0],dx=p.x-X[i],dy=p.y-Y[i],dz=p.z-35-Z[i],n=70/(hypot(dx,dy,dz)||1);add(EBOLT,X[i],Y[i],Z[i],dx*n,dy*n,dz*n,4,1,k==TITAN?2:0)}
+if(enemy(k)){const d=p.z-Z[i],sector=Math.floor(max(0,-Z[i])/3000);if(d>25&&d<170&&R()<dt*(.35+sector*.1)){const dx=p.x-X[i],dy=p.y-Y[i],dz=p.z-35-Z[i],n=70/(hypot(dx,dy,dz)||1);add(EBOLT,X[i],Y[i],Z[i],dx*n,dy*n,dz*n,4,1,k==TITAN?2:0)}
 if(hypot(X[i]-me.x,Y[i]-me.y,Z[i]-me.z)<rad(k)){hurt(18);damage(i,9)}}
 if(k==EBOLT&&hypot(X[i]-me.x,Y[i]-me.y,Z[i]-me.z)<2.6){hurt(8);K[i]=0}
-if(k==PICK&&hypot(X[i]-me.x,Y[i]-me.y,Z[i]-me.z)<5){if(S[i]==0){me.lv=min(3,me.lv+1);note='Weapons upgraded'}else if(S[i]==1){me.mines+=3;note='Mines restocked'}else if(S[i]==3){me.turbo=30;note='Speed crystal'}else{me.hp=min(100,me.hp+35);note='Shield restored'}sfx(1400,.3,'sine',.15);K[i]=0;if(guest)conns[0].send({take:ID[i]})}
+if(k==PICK&&hypot(X[i]-me.x,Y[i]-me.y,Z[i]-me.z)<5){if(S[i]==0){me.lv=min(3,me.lv+1);note='Weapons upgraded'}else if(S[i]==1){me.mines+=3;note='Mines restocked'}else if(S[i]==3){me.turbo=30;note='Speed crystal'}if(CH[i])dead.add(CH[i]);else{me.hp=min(100,me.hp+35);note='Shield restored'}sfx(1400,.3,'sine',.15);K[i]=0;if(guest)conns[0].send({take:ID[i]})}
 if(k==BOLT||k==MINE)for(let e=0;e<MAX;e++)if(enemy(K[e])){const d=hypot(X[e]-X[i],Y[e]-Y[i],Z[e]-(Z[i]-(k==BOLT?VZ[i]*dt/2:0)));if(k==MINE&&d<28){VX[i]+=(X[e]-X[i])*dt*3;VY[i]+=(Y[e]-Y[i])*dt*3}if(d<(k==MINE?3:0)+rad(K[e])){const dmg=H[i];K[i]=0;damage(e,dmg);if(k==MINE)boom(X[i],Y[i],Z[i],[1,.7,.2]);break}}}
 function collide(){let hit=false;if(W==0){const[cx,cy]=tc(me.z),dx=me.x-cx,dy=me.y-cy,d=hypot(dx,dy);if(d>23){me.x=cx+dx/d*23;me.y=cy+dy/d*23;hit=true}}
 else{me.y=cl(me.y,-22,45);me.x=cl(me.x,W==1?pc(me.z)-60:-44,W==1?pc(me.z)+60:44);
@@ -137,14 +142,14 @@ const h=RIG[12].length;RIG[12].push(bone(0,[m*.7,-2,0],.5,t=>[.4+sin(t*3+m)*.2,0
 function rig(k,x,y,z,t,f,e){const J=[];RIG[k].forEach((b,i)=>{const P=J[b.p]||{p:[x,y,z],rx:0,rz:0},[ax,az]=b.a(t),rx=P.rx+ax,rz=P.rz+az,[ox,oy,oz]=b.o,
 a=ox*cos(rz)-oy*sin(rz),c=ox*sin(rz)+oy*cos(rz),q=[P.p[0]+a,P.p[1]+c*cos(rx)-oz*sin(rx),P.p[2]+c*sin(rx)+oz*cos(rx)];J[i]={p:q,rx,rz};if(b.p>=0){limb(P.p,q,b.w,f,e);if(k==WYV&&i>4)tri(P.p,q,[q[0],q[1],q[2]-3.5],[...e,.45])}});return J}
 /* co-op: host owns enemies, guests send hits */
-function wire(c){c.on('open',()=>{if(host){const slot=[1,2,3,4].find(n=>!conns.some(q=>q.slot==n));if(!slot){c.send({full:1});return}c.slot=slot}conns.push(c);if(guest||!play)start();if(host)c.send({slot:c.slot});note='Wingman linked'});c.on('close',()=>{conns=conns.filter(q=>q!=c);delete others[c.peer];if(guest&&play)menu('Host left the game.')});
-c.on('data',m=>{if(m.me)others[c.peer]=m.me;if(m.hit){const i=ID.indexOf(m.hit);if(i>=0&&enemy(K[i]))damage(i,m.d)}if(m.take){const i=ID.indexOf(m.take);if(i>=0){if(K[i]==PICK&&S[i]==3)me.turbo=30;K[i]=0}}
-if(m.slot){me.slot=m.slot;me.x=path(me.z)[0]+OFF[m.slot]}if(m.full){menu('That room already has 5 players.');peer.destroy()}
-if(m.e){W=m.w;hostZ=m.z;sector=m.s;me.turbo=m.tb;me.score=m.sc;others=m.pl;delete others[peer.id];for(let i=0;i<MAX;i++)if(synced(K[i]))K[i]=0;for(const[id,k,x,y,z,vx,vy,vz,s,t]of m.e){const i=add(k,x,y,z,vx,vy,vz,9,1,s);if(i>=0){ID[i]=id;T[i]=t}}for(const f of m.fx)boom(...f,false)}})}
+function wire(c){c.on('open',()=>{if(host){const slot=[1,2,3,4].find(n=>!conns.some(q=>q.slot==n));if(!slot){c.send({full:1});return}c.slot=slot}conns.push(c);if(guest||!play)start();if(host)c.send({slot:c.slot,z:me.z,b:base});note='Wingman linked'});c.on('close',()=>{conns=conns.filter(q=>q!=c);delete others[c.peer];if(guest&&play)menu('Host left the game.')});
+c.on('data',m=>{if(m.me)others[c.peer]=m.me;if(m.hit){const i=ID.indexOf(m.hit);if(i>=0&&enemy(K[i]))damage(i,m.d)}if(m.take){const i=ID.indexOf(m.take);if(i>=0){if(CH[i])dead.add(CH[i]);K[i]=0}}
+if(m.slot){me.slot=m.slot;base=m.b;me.z=m.z;W=zoneAt(me.z);[me.x,me.y]=path(me.z);me.x+=OFF[m.slot]}if(m.full){menu('That room already has 5 players.');peer.destroy()}
+if(m.e){base=m.b;others=m.pl;delete others[peer.id];for(let i=0;i<MAX;i++)if(synced(K[i]))K[i]=0;for(const[id,k,x,y,z,vx,vy,vz,s,t]of m.e){const i=add(k,x,y,z,vx,vy,vz,9,1,s);if(i>=0){ID[i]=id;T[i]=t}}for(const f of m.fx)boom(...f,false)}})}
 function online(asHost){if(!window.Peer)return $('msg').textContent='Co-op needs an internet connection.';peer?.destroy();conns=[];others={};host=asHost;guest=!asHost;const code=asHost?Math.random().toString(36).slice(2,7):$('code').value.trim().toLowerCase();
 peer=new Peer(asHost?'zizracer-'+code:undefined);peer.on('error',e=>$('msg').textContent='Link failed: '+e.type+'. Check the code and retry.');
 peer.on('open',()=>{if(asHost){$('code').value=code;$('msg').textContent='Room code '+code+'. Share it, your ship launches when they join.'}else $('msg').textContent='Connecting to host…',wire(peer.connect('zizracer-'+code))});if(asHost)peer.on('connection',wire)}
-let sent=0;setInterval(()=>{if(!conns.length)return;const a=path(me.z),mine={s:me.slot,x:me.x,y:me.y,z:me.z,dx:me.x-a[0],dy:me.y-a[1],roll:me.roll};if(guest)return conns[0].send({me:mine});const e=[];for(let i=0;i<MAX;i++)if(synced(K[i]))e.push([ID[i],K[i],X[i],Y[i],Z[i],VX[i],VY[i],VZ[i],S[i],T[i]]);for(const c of conns)c.send({e,fx,w:W,z:me.z,s:sector,tb:me.turbo,sc:me.score,pl:{...others,[peer.id]:mine}});fx=[]},66);
+let sent=0;setInterval(()=>{if(!conns.length)return;const a=path(me.z),mine={s:me.slot,x:me.x,y:me.y,z:me.z,dx:me.x-a[0],dy:me.y-a[1],roll:me.roll};if(guest)return conns[0].send({me:mine});for(const c of conns){const q=others[c.peer]||me,e=[];for(let i=0;i<MAX;i++)if(synced(K[i])&&abs(Z[i]-q.z)<520)e.push([ID[i],K[i],X[i],Y[i],Z[i],VX[i],VY[i],VZ[i],S[i],T[i]]);c.send({e,fx:fx.filter(f=>abs(f[2]-q.z)<520),b:base,pl:{...others,[peer.id]:mine}})}fx=[]},66);
 /* input */
 const keys={},prev=[];onkeydown=e=>{if(e.target.id=='code')return;keys[e.code]=1;if(e.code=='KeyC')fps=!fps;if(e.code=='KeyQ')me.wp=(me.wp+1)%3;if(e.code=='KeyN')nightShift+=30;if(e.code=='Escape')menu()};onkeyup=e=>keys[e.code]=0;
 cv.onpointerdown=e=>{fire=true;if(e.pointerType=='mouse')cv.requestPointerLock?.()};onpointerup=()=>fire=false;
@@ -162,13 +167,14 @@ const move=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);
 let last=0;
 function frame(time,xf){(xr||window).requestAnimationFrame(frame);const dt=min(.05,(time-last)/1000||0);last=time;clock+=dt;
 const boost=input(dt),night=(clock+nightShift)%60>30,sky=night?[0,0,0]:[.72,.87,.98];
-if(play){const oz=me.z;me.z-=(38+sector*6)*boost*(me.turbo>0?1.7:1)*dt;me.turbo=max(0,me.turbo-dt);if(guest&&hostZ!=null){me.z=abs(hostZ-me.z)>40?hostZ:me.z+(hostZ-me.z)*min(1,dt*2)}
+if(play){const oz=me.z;me.z-=40*boost*(me.turbo>0?1.7:1)*(me.slow>0?.55:1)*(keys.KeyX||[...navigator.getGamepads()].some(g=>g?.buttons[4]?.pressed)?.5:1)*dt;me.slow-=dt;me.turbo=max(0,me.turbo-dt);if(guest&&hostZ!=null){me.z=abs(hostZ-me.z)>40?hostZ:me.z+(hostZ-me.z)*min(1,dt*2)}
 if(W==0){const a=tc(me.z),b=tc(oz);me.x+=a[0]-b[0];me.y+=a[1]-b[1]}if(W==1)me.x+=pc(me.z)-pc(oz);
-if(!guest){spawn();if(-me.z>(sector+1)*3000){sector++;W=(W+1)%3;K.fill(0);next=me.z-90;me.x=me.y=0;note='Sector '+(sector+1)}}collide();shake-=dt}else me.z-=12*dt;
+if(zoneAt(me.z)!=W){W=zoneAt(me.z);[me.x,me.y]=path(me.z)}sector=Math.floor(-me.z/3000);collide();shake-=dt}else{if(!conns.length)me.z-=12*dt;W=zoneAt(me.z)}
+if(!guest&&(play||conns.length))spawn();
 for(let i=0;i<MAX;i++)update(dt,i);
 TR.n=LN.n=0;world(W,me.z,night);for(let i=0;i<MAX;i++)draw(i,night);
 const tint=night?[.3,.9,1]:[.1,.25,.5];
-if(!fps||!play)ship(me.x,me.y,me.z,play?me.roll:sin(clock)*.4,0,tint);const a=path(me.z);for(const p of Object.values(others)){const x=me.x+cl(p.dx-(me.x-a[0]),-14,14),y=me.y+cl(p.dy-(me.y-a[1]),-7,8),z=me.z-7-(p.s||0)*1.3;const c=PC[p.s||0];ship(x,y,z,p.roll,0,c,c);ring(x,y,z,4.2,4,c,clock*2)}
+if(!fps||!play)ship(me.x,me.y,me.z,play?me.roll:sin(clock)*.4,0,tint);for(const p of Object.values(others)){const d=me.z-p.z;if(zoneAt(p.z)!=W||d<-12||d>420)continue;const c=PC[p.s||0];ship(p.x,p.y,p.z,p.roll,0,c,c);ring(p.x,p.y,p.z,max(4.2,d*.03),4,c,clock*2)}
 if(play){const c=night?[1,1,1]:[.05,.15,.35];ring(me.x,me.y,me.z-30,1,16,c);ring(me.x,me.y,me.z-60,1,4,c);for(let n=0;n<me.hp/10;n++)line([me.x-2+n*.42,me.y-2,me.z-12],[me.x-1.7+n*.42,me.y-2,me.z-12],[.2,1,.5])}
 const sh=shake>0&&!xr?(R()-.5)*.8:0,eye=fps&&play?[me.x,me.y+.6,me.z-1]:[me.x+sh,me.y+3.5+sh,me.z+13];
 gl.bindFramebuffer(gl.FRAMEBUFFER,xr?xr.renderState.baseLayer.framebuffer:null);
@@ -179,8 +185,8 @@ const render=m=>{gl.uniformMatrix4fv(uM,false,m);for(const[B,mode]of[[TR,4],[LN,
 const cam=move(-eye[0],-eye[1],-eye[2]);
 if(xr){const pose=xf.getViewerPose(ref);if(pose)for(const v of pose.views){const p=xr.renderState.baseLayer.getViewport(v);gl.viewport(p.x,p.y,p.width,p.height);render(mul(v.projectionMatrix,mul(v.transform.inverse.matrix,cam)))}}
 else{gl.viewport(0,0,cv.width,cv.height);const r=fps?-me.roll:-me.roll*.15,q=fps?-me.pit:0,Rx=new Float32Array([1,0,0,0,0,cos(q),sin(q),0,0,-sin(q),cos(q),0,0,0,0,1]),Rz=new Float32Array([cos(r),sin(r),0,0,-sin(r),cos(r),0,0,0,0,1,0,0,0,0,1]);render(mul(persp(cv.width/cv.height,fps?.85:.62),mul(Rz,mul(Rx,cam))))}
-$('hud').textContent=play?`Shield ${max(0,me.hp|0)}\nScore ${me.score}\n${['Twin laser','Spread blaster','Heavy plasma'][me.wp]} Lv${me.lv}\nMines ${me.mines}${me.turbo>0?'\nSpeed crystal '+Math.ceil(me.turbo)+' s':''}${fps?'\nFPV  alt '+(me.y+24|0)+' m':''}\nWingmen ${Object.keys(others).length}\nSector ${sector+1}, ${-me.z|0} m\n${note}`:''}
-[...$('worlds').children].forEach((b,n)=>b.onclick=()=>{W=n;K.fill(0);next=me.z-60;[...$('worlds').children].forEach(q=>q.classList.toggle('on',q==b))});
+$('hud').textContent=play?`Shield ${max(0,me.hp|0)}\nScore ${me.score}\n${['Twin laser','Spread blaster','Heavy plasma'][me.wp]} Lv${me.lv}\nMines ${me.mines}${me.turbo>0?'\nSpeed crystal '+Math.ceil(me.turbo)+' s':''}${fps?'\nFPV  alt '+(me.y+24|0)+' m':''}${Object.values(others).map(p=>{const d=Math.round(me.z-p.z);return'\nPilot '+((p.s||0)+1)+': '+Math.abs(d)+' m '+(d<0?'behind':'ahead')}).join('')}\nSector ${sector+1}, ${-me.z|0} m\n${note}`:''}
+[...$('worlds').children].forEach((b,n)=>b.onclick=()=>{if(guest)return;base=n;K.fill(0);live.clear();dead.clear();[...$('worlds').children].forEach(q=>q.classList.toggle('on',q==b))});
 $('fpv').onclick=e=>{fps=!fps;e.target.blur()};$('go').onclick=()=>{if(guest){peer?.destroy();guest=false;hostZ=null;conns=[];others={}}start()};$('host').onclick=()=>online(true);$('join').onclick=()=>online(false);
 $('vr').onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr');await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl),depthFar:900});ref=await s.requestReferenceSpace('local');xr=s;start();s.onend=()=>{xr=null;requestAnimationFrame(frame)};s.requestAnimationFrame(frame)}catch(e){$('msg').textContent='VR did not start. Open this page over https in a headset browser.'}};
 /* the window loop idles itself while a headset session drives frames */
