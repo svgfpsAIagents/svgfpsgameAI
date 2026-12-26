@@ -54,6 +54,7 @@ const G={tier:1,fp:true,t:0,wave:0,wt:3,kills:0,msg:'',msgT:0,flash:0,shake:0,st
 // lattice base step per detail level (tier 4 = index 3 targets 2M+ world particles)
 const SPC=[.5,.36,.26,.19],QM=[.45,.8,1.2,1.7],KEY={},MB=[false,false,false],PR={},COL=[],MLIGHTS=[],FIRES=[],VENTS=[],LAMPS=[];
 let BX=66,BZ=66,MAPD=null;const CAMS={eye:[0,1.7,-5],dir:[0,0,1],roll:0};let PL=null,gl=null,VW=1280,VH=800;
+const FP_ARM_FLAT=2/3,FP_ARM_VR=.5,FP_ARM_PIVOT=.6; // first-person arm size (1 = original)
 const SUIT=[{n:'OBSIDIAN',g:[1.75,1.28,.28],w:[2.5,2.1,.9]},{n:'CRIMSON',g:[1.8,.2,.14],w:[2.5,.9,.6]},{n:'AZURE',g:[.25,1.2,2.0],w:[.8,1.9,2.5]}];
 
 // ===== SKELETON · 14 bones shared by hero, soldiers, monsters and boss (limbs hang along -Y, tail trails along -Z) =====
@@ -1615,7 +1616,12 @@ function gather(){let n=0;const put=(x,y,z,nx,ny,nz,r,g,b,s)=>{if(n>=DMAX)return
    put(T.x+wx*sc,T.y+wy*sc,T.z+wz*sc,wnx,ny,wnz,tp[i+7]*hot,tp[i+8]*hot,tp[i+9]*hot,tp[i+10]*sc);}}
  for(const e of world.q('B','R')){if(e.Dr)continue;const tp=getTpl(e.B.key),W=e.R.W,fpm=e===PL&&G.fp,A=e.AI,fl=e.Pl?0:e.Hp.fl*1.2,sc=e.sc;let fade=1;if(A&&A.dead&&A.dt>3)fade=max(0,1-(A.dt-3)/1.2);if(fade<=0)continue;
   for(let i=0;i<tp.length;i+=TS){const b=tp[i];if(fpm&&(b<3||b>6))continue;const d=b*12,x=tp[i+1],y=tp[i+2],z=tp[i+3],nx=tp[i+4],ny=tp[i+5],nz=tp[i+6];
-   put(W[d]*x+W[d+1]*y+W[d+2]*z+W[d+9],W[d+3]*x+W[d+4]*y+W[d+5]*z+W[d+10],W[d+6]*x+W[d+7]*y+W[d+8]*z+W[d+11],W[d]*nx+W[d+1]*ny+W[d+2]*nz,W[d+3]*nx+W[d+4]*ny+W[d+5]*nz,W[d+6]*nx+W[d+7]*ny+W[d+8]*nz,tp[i+7]+fl*.7,tp[i+8]+fl*.15,tp[i+9]+fl*.15,tp[i+10]*sc*fade);}}
+   let px=W[d]*x+W[d+1]*y+W[d+2]*z+W[d+9],py=W[d+3]*x+W[d+4]*y+W[d+5]*z+W[d+10],pz=W[d+6]*x+W[d+7]*y+W[d+8]*z+W[d+11],as=1;
+   if(fpm){ // FIRST-PERSON ARM SIZE: VR half size, flat FPS one third smaller; each arm shrinks about a point 60% from shoulder to fist
+    as=(XRM.sim||XRM.sess)?FP_ARM_VR:FP_ARM_FLAT;const u=(b<5?3:5)*12,f=(b<5?4:6)*12,t=FP_ARM_PIVOT,
+     ax=W[u+9]+(W[f+9]-.36*W[f+1]-W[u+9])*t,ay=W[u+10]+(W[f+10]-.36*W[f+4]-W[u+10])*t,az=W[u+11]+(W[f+11]-.36*W[f+7]-W[u+11])*t;
+    px=ax+(px-ax)*as;py=ay+(py-ay)*as;pz=az+(pz-az)*as;}
+   put(px,py,pz,W[d]*nx+W[d+1]*ny+W[d+2]*nz,W[d+3]*nx+W[d+4]*ny+W[d+5]*nz,W[d+6]*nx+W[d+7]*ny+W[d+8]*nz,tp[i+7]+fl*.7,tp[i+8]+fl*.15,tp[i+9]+fl*.15,tp[i+10]*sc*fade*as);}}
  // laser beams: turbulent orange/red particle lines
  const eb0=n;
  for(const bm of BEAMS){const ab=V.sub(bm.b,bm.a),L=hypot(ab[0],ab[1],ab[2])||1,nn=clamp(L/.55|0,4,140),f=bm.life/bm.m;
