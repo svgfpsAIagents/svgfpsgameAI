@@ -151,7 +151,7 @@ function segD(p,a,b){const ab=sub(b,a),t=clamp(dot(sub(p,a),ab)/(dot(ab,ab)||1),
 function burst(p,n,sp,c,life,sz){for(let i=0;i<n;i++){const a=rnd(0,TAU),b=rnd(-.4,1);FX.push({x:p[0],y:p[1],z:p[2],vx:cos(a)*sp*rnd(.3,1),vy:b*sp*rnd(.3,1),vz:sin(a)*sp*rnd(.3,1),l:life*rnd(.5,1),c:Array.isArray(c)?c[i%c.length]:c,sz:sz||.07,g:1})}}
 function hurt(t,dm,src,kb){if(t.dead||t.inv>0)return false;if(t.Pl&&G.inf)dm=0;if(t.Sp.boss)kb*=.12;t.Hp.hp-=dm;t.hurt=.25;const dx=t.T.x-src.x,dz=t.T.z-src.z,l=hypot(dx,dz)||1;t.T.vx=dx/l*kb;t.T.vz=dz/l*kb;if(kb>6){t.T.vy=4;t.T.gnd=false}
  burst(t.Sp.boss&&t.R.hz.length?t.R.hz[floor(rnd(0,t.R.hz.length))][0]:[t.T.x,t.T.y+1,t.T.z],14,5,t.Sp.boss?[1,1,2,t.Sp.ec]:[1,1,2],.5,.08);G.hs=.07;haptic(t.Pl?dm:5);if(t.Pl){G.flash=1;G.shake=.25}else if(!t.Sp.boss&&t.A&&t.A.c.dm<30&&Math.random()<.6)t.A=null;
- if(t.Hp.hp<=0){t.dead=.001;t.A=null;burst([t.T.x,t.T.y+1,t.T.z],40,7,[1,1,0,2],1,.1);if(t.Pl){G.msg='YOU DIED · PRESS R';G.msgT=999}else if(!t.Rem){G.kills++;PL.qi=min(100,PL.qi+15);if(t.Sp.boss)bossDown(t);if(Math.random()<.25)spawnPk(t.T.x,t.T.z)}}return true}
+ if(t.Hp.hp<=0){t.dead=.001;t.A=null;burst([t.T.x,t.T.y+1,t.T.z],40,7,[1,1,0,2],1,.1);if(t.Pl){G.msg='YOU DIED · PRESS R';G.msgT=999}else if(!t.Rem){G.kills++;const by=world.q('Hp').find(p=>p.T===src)||PL;by.qi=min(100,by.qi+15);if(t.Sp.boss)bossDown(t);if(Math.random()<.25)spawnPk(t.T.x,t.T.z)}}return true}
 function nova(T,r,dm){FX.push({ring:1,x:T.x,y:.1,z:T.z,r:0,R:r,l:.6});G.shake=.3;for(const t of world.q('Hp'))if(t.team!==T.team&&!t.dead&&hypot(t.T.x-T.x,t.T.z-T.z)<r+t.Sp.s*.4)hurt(t,dm,T,10)}
 function startA(e,idx){const c=CL[idx],tw=e.W===3;e.A={c,t:0,sp:tw?1.25:1,u:0,sk:0,hit:new Set(),id:world.n+Math.random()};e.R.tr.length=0}
 function tryAttack(e,kind){const q=e.Sp.kind==='q',T=e.T;if(e.dead||e.hurt>.15)return;if(e.A){if(e.A.t>e.A.c.d*.45)e.buf=kind;return}if(e.stow)e.stow=false;
@@ -441,7 +441,7 @@ function render(){if(!gl)return;const cv=$('gl');gl.bindFramebuffer(gl.FRAMEBUFF
  const draw=()=>{if(STAT){bind(gl.sb);gl.drawArrays(gl.POINTS,0,NST)}bind(gl.db);gl.drawArrays(gl.POINTS,0,DN/5)};
  if(!XR.s&&!XR.sim)return draw();for(const v of XR.views()){const p=v.vp;gl.viewport(p.x,p.y,p.width,p.height);gl.uniformMatrix4fv(gl.um,false,v.M);gl.uniform1f(gl.uf,p.height*v.f/2);draw()}}
 // ===== INPUT =====
-let PADN=0;const padRef=()=>{const l=navigator.getGamepads?navigator.getGamepads():[];for(const x of l)if(x&&x.connected)return x;return null};
+let PADN=0;const padRef=()=>{const l=navigator.getGamepads?navigator.getGamepads():[];for(const x of l)if(x&&x.connected&&x.mapping!=='xr-standard')return x;return null};
 function haptic(dm){if(!G.hap)return;try{const g=padRef();if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:110,strongMagnitude:min(1,dm/30),weakMagnitude:.5})}catch(_){}try{if(navigator.vibrate)navigator.vibrate(min(70,12+dm*2))}catch(_){}}
 function pollPad(){const g=padRef();PAD.ix=PAD.lx=PAD.ly=PAD.iz=0;PAD.on=!!g;if(!g){PAD.prev=[];return}
  const rd=(x,y)=>{const m=hypot(x,y);if(m<G.dz)return[0,0];const k=min(1,(m-G.dz)/(1-G.dz))/m;return[x*k,y*k]},[ax,ay]=rd(g.axes[0]||0,g.axes[1]||0),[bx,by]=rd(g.axes[2]||0,g.axes[3]||0);
@@ -449,6 +449,7 @@ function pollPad(){const g=padRef();PAD.ix=PAD.lx=PAD.ly=PAD.iz=0;PAD.on=!!g;if(
  if(G.opt){if(pr(12)||(sy&&sy!==PAD.sy))optMove(pr(12)?-1:sy);if(pr(13))optMove(1);if(pr(14)||(sx&&sx!==PAD.sx))optAdj(pr(14)?-1:sx);if(pr(15))optAdj(1);if(pr(0))optAct();if(pr(1)||pr(8)||pr(9))optToggle();PAD.sx=sx;PAD.sy=sy;PAD.prev=b;return}
  PAD.sx=sx;PAD.sy=sy;
  if(!G.started){if(pr(14))setFighter((G.fighter+3)%4);if(pr(15))setFighter((G.fighter+1)%4);if(pr(12)||pr(13))loadMap((G.map+1)%3);if(pr(0)||pr(9)){if(G.boot<2)G.boot=2;else startGame()}if(pr(8))optToggle();PAD.prev=b;return}
+ if(PL&&PL.dead&&pr(0))PR.KeyR=1;
  PAD.ix=ax;PAD.iz=-ay;PAD.lx=bx;PAD.ly=by;
  MB[0]=MB[0]||b[7];MB[2]=MB[2]||b[6];if(!b[7]&&PAD.prev[7])MB[0]=false;if(!b[6]&&PAD.prev[6])MB[2]=false;
  if(pr(0))PR.Space=1;if(pr(1))PR.ShiftLeft=1;if(pr(2))PR.KeyE=1;if(pr(3))PR.KeyQ=1;if(pr(4)||pr(14))PR.WpP=1;if(pr(5)||pr(15))PR.WpN=1;if(pr(10)||pr(12))G.fp=!G.fp;if(pr(11)||pr(13))PR.KeyX=1;if(pr(8))optToggle();if(pr(9))G.paused=!G.paused;PAD.prev=b}
@@ -576,7 +577,7 @@ const XR={s:null,sim:false,yaw:0,prev:{},async enter(){if(this.s)return;if(!navi
  split(on,why){if(on===this.sim)return;this.sim=on;this.last=null;if(on){if(!G.started)startGame();const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().catch(()=>{})}NET.say(on?(why?why+' · ':'')+'SPLIT SCREEN ON':'SPLIT SCREEN OFF')},
  gyro(e){if(!this.sim||e.alpha==null||!PL)return;const k=PI/180,a=e.alpha*k,b=e.beta*k,g=e.gamma*k,x=-(cos(a)*sin(g)+sin(a)*sin(b)*cos(g)),y=-(sin(a)*sin(g)-cos(a)*sin(b)*cos(g)),h=atan2(x,y),pit=Math.asin(clamp(-cos(b)*cos(g),-1,1));
   if(this.last!==null)PL.L.yaw-=Math.atan2(sin(h-this.last),cos(h-this.last));this.last=h;PL.L.pit=clamp(pit,-1.2,1.2)},
- input(fr){this.frame=fr;PAD.ix=PAD.iz=PAD.lx=PAD.ly=0;let mx=0,mz=0;
+ input(fr){this.frame=fr;pollPad();if(G.opt)optToggle();const pt=abs(PAD.lx)>.7?Math.sign(PAD.lx):0;if(pt&&!this.pturn)this.yaw-=pt*PI/6;this.pturn=pt;PAD.lx=PAD.ly=0;let mx=0,mz=0;
   for(const src of this.s.inputSources){const g=src.gamepad;if(!g)continue;const h=src.handedness,b=g.buttons.map(x=>x.pressed),was=this.prev[h]||[],hit=i=>b[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;this.prev[h]=b;
    if(h==='left'){if(hypot(ax,ay)>.18){mx=ax;mz=-ay}if(hit(4))PR.KeyQ=1;if(hit(5))PR.WpN=1}
    else{const t=abs(ax)>.7?Math.sign(ax):0;if(t&&!this.turn)this.yaw-=t*PI/6;this.turn=t;if(b[0]!==!!was[0])MB[0]=b[0];if(b[1]!==!!was[1])MB[2]=b[1];if(hit(0)){if(!G.started)startGame();if(PL.dead)PR.KeyR=1}if(hit(4))PR.Space=1;if(hit(5))PR.ShiftLeft=1;if(hit(3))G.fp=!G.fp}}
