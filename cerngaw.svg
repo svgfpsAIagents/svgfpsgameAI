@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="viewport" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-640 -400 1280 800" preserveAspectRatio="xMidYMid meet">
+<svg id="viewport" style="display:block;width:100vw;height:100vh;background:#000" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-640 -400 1280 800" preserveAspectRatio="xMidYMid meet">
 <title>OSCILLO-DETECTOR // PAIR SCANNER + 3D ENVELOPE</title>
 
 <style><![CDATA[
@@ -28,12 +28,7 @@
   .hist-win { fill:#ffcc00; fill-opacity:.07; pointer-events:none; }
   .hit { fill:#ffffff; fill-opacity:0; cursor:pointer; pointer-events:all; }
   .hit:hover { fill-opacity:.14; }
-  .slider-hit { fill:#ffffff; fill-opacity:0; cursor:ew-resize; pointer-events:all; touch-action:none; }
-  /* touch-action is not inherited from <svg>; explicit none on slider/hit rects
-     prevents the browser from intercepting horizontal drags as page-scroll on
-     touch devices. Histogram bin rects inherit pan behaviour from <svg>'s
-     touch-action:none, but adding it here is harmless and explicit. */
-  .hit { touch-action:none; }
+  .slider-hit { fill:#ffffff; fill-opacity:0; cursor:ew-resize; pointer-events:all; }
 ]]></style>
 
 <defs>
@@ -172,7 +167,7 @@
     <circle r="5" fill="none" stroke="#00ffcc" stroke-width="1"/>
   </g>
   <g id="ui-btns"></g>
-  <g id="cuts"><rect class="panel-bg" width="290" height="70" rx="4" pointer-events="none"/><text id="cuts-title" class="ui-text" x="10" y="15"></text></g>
+  <g id="cuts"><rect class="panel-bg" width="340" height="108" rx="4" pointer-events="none"/><text id="cuts-title" class="ui-text" x="10" y="15"></text></g>
   <text id="st0" class="ui-text"></text>
   <text id="st1" class="ui-text"></text>
   <text id="st2" class="ui-dim"></text>
@@ -242,16 +237,7 @@ var events = [], px = [], py = [], pz = [], vecStart = [], bMass = [], bPair = [
 var maxMomentum = 0, maxNorm = 0, dataLabel = '';
 var sliceStart = 0, selEv = -1, selWhich = 1, selDirty = true;
 var HULL = null, hullMs = 0, lastKey = '', lodStride = 1;
-/* BUG FIX (auto-load URL fallback #5): the original single hardcoded URL was
-   a single point of failure -- if the GitHub Pages repo was renamed, deleted,
-   or rate-limited, AUTO LOAD silently broke. Now we keep a list of mirrors and
-   try them in order; an optional ?url=... query parameter can prepend a custom
-   source. The first URL that returns valid text wins. */
-var AUTO_URLS = [
-  'https://svgfpsaiagents.github.io/svgfpsgameAI/MuRun2010B_0.txt',
-  'https://raw.githubusercontent.com/svgfpsaiagents/svgfpsgameAI/main/MuRun2010B_0.txt',
-  'https://cdn.jsdelivr.net/gh/svgfpsaiagents/svgfpsgameAI@main/MuRun2010B_0.txt'
-];
+var AUTO_URL = 'https://svgfpsaiagents.github.io/svgfpsgameAI/MuRun2010B_0.txt';
 var AUTO_LABEL = 'MURUN2010B_0';
 var loadToken = 0, loading = false, autoAbort = null, heavyData = false;
 var hullBusy = false, hullWaiters = [];
@@ -261,7 +247,7 @@ var histMode = 0, fitHalf = 0.30, histData = null, histSub = null;
 var envPct = 99, hullStale = true, hullTimer = 0, zoomBeforeBin = null;
 var pcaMode = false, pcaStale = true, pcaTimer = 0, PCA = null;
 var SIGN_NAMES = ['OS', 'SS', 'ALL'], ENV_PCTS = [90, 95, 98, 99, 99.9, 100];
-var CUTS_H = 70, SL_X0 = 124, SL_X1 = 274;
+var CUTS_H = 108, SL_X0 = 124, SL_X1 = 274;
 var HP = { L: 44, R: 308, T: 46, B: 150 };
 var HMODES = [
   { name: 'LOG', log: true, nb: 50 },
@@ -445,11 +431,7 @@ function computeHull(X, Y, Z, opts) {
     area += 0.5 * Math.sqrt(ax*ax + ay*ay + az*az);
   }
   for (k = 0; k < m; k++) rmax = Math.max(rmax, Math.sqrt(vx[k]*vx[k] + vy[k]*vy[k] + vz[k]*vz[k]));
-  /* Euler characteristic V-E+F must equal 2 for a closed orientable polyhedron.
-     Use the post-filter edge count nE (which excludes coplanar-facet diagonals
-     that the noFlatEdges option strips) rather than the raw nEall, otherwise
-     every envelope mesh with noFlatEdges:true emits a spurious warning. */
-  if (m - nE + F !== 2) console.warn('[hull] Euler characteristic check failed: V-E+F =', m - nE + F);
+  if (m - nEall + F !== 2) console.warn('[hull] Euler characteristic check failed: V-E+F =', m - nEall + F);
 
   return {
     nV: m, nE: nE, nF: F, vol: Math.abs(vol), area: area, rmax: rmax,
@@ -559,38 +541,6 @@ function fitGaussBkg(xs, ys, x0, binW) {
   };
 }
 
-/* Pre-filter to candidate hull vertices (used by computeEnvelope when pct >= 100
-   on large inputs to keep the O(N*F) incremental hull from freezing the UI).
-   Hull vertices are exactly the points that maximize the projection along some
-   direction. Sampling many directions and keeping the top-2 max-projection
-   indices per direction captures every true hull vertex for typical data with
-   high probability. Adversarial inputs (two hull vertices sharing almost the
-   same outward normal) may yield a tight outer approximation. */
-function reduceToExtremes(X, Y, Z) {
-  var n = X.length, i, k, s;
-  var M2 = 256, keep = new Set();
-  for (k = 0; k < M2; k++) {
-    var zz = 1 - (k + 0.5) / M2, rr = Math.sqrt(1 - zz * zz), th = k * 2.399963229728653;
-    var dx = rr * Math.cos(th), dy = rr * Math.sin(th);
-    /* evaluate both the +ve and -ve of each Fibonacci direction */
-    for (s = 0; s < 2; s++) {
-      var sx = s ? -dx : dx, sy = s ? -dy : dy, sz = s ? -zz : zz;
-      var b1 = -Infinity, i1 = -1, b2 = -Infinity, i2 = -1;
-      for (i = 0; i < n; i++) {
-        var p = sx * X[i] + sy * Y[i] + sz * Z[i];
-        if (p > b1) { b2 = b1; i2 = i1; b1 = p; i1 = i; }
-        else if (p > b2) { b2 = p; i2 = i; }
-      }
-      if (i1 >= 0) keep.add(i1);
-      if (i2 >= 0) keep.add(i2);
-    }
-  }
-  var m = keep.size, j = 0;
-  var rx = new Float64Array(m), ry = new Float64Array(m), rz = new Float64Array(m);
-  keep.forEach(function (idx) { rx[j] = X[idx]; ry[j] = Y[idx]; rz[j] = Z[idx]; j++; });
-  return { x: rx, y: ry, z: rz, n: m, nDir: M2 * 2 };
-}
-
 /* Percentile envelope.
    The convex hull is the intersection of half-spaces  d.x <= max(d.P)  over every direction d.
    Here each half-space is placed at the pct-th percentile of the projections d.(P-c) instead of the max,
@@ -602,20 +552,6 @@ function computeEnvelope(X, Y, Z, pct) {
   var n = X.length, i, k;
   if (n < 8) return null;
   if (pct >= 100) {                                         // MAX = the exact convex hull of every vector, as before
-    /* BUG FIX (computeHull performance #14): for very large inputs the O(N*F)
-       incremental hull can freeze the UI for seconds. Hull vertices are always
-       extreme in some direction, so we pre-filter to the top-2 max-projection
-       points along 256 Fibonacci directions (both hemispheres, =512 effective).
-       This captures every true hull vertex for typical data with high
-       probability; for adversarial inputs it returns a tight outer
-       approximation. For small inputs (n <= 30000) we skip the pre-filter and
-       use the exact hull directly to avoid any loss of precision. */
-    if (n > 30000) {
-      var red = reduceToExtremes(X, Y, Z);
-      var exactR = computeHull(red.x, red.y, red.z);
-      if (exactR) { exactR.pct = 100; exactR.nDir = red.nDir; exactR.nSample = n; }
-      return exactR;
-    }
     var exact = computeHull(X, Y, Z);
     if (exact) { exact.pct = 100; exact.nDir = 0; exact.nSample = n; }
     return exact;
@@ -814,18 +750,9 @@ function renderPCA(sf) {
     return;
   }
   /* scale eigenvector length by sqrt(lambda) so the visible arrow length is
-     the 1-sigma spread along that principal axis. */
+     the 1-sigma spread along that principal axis. Cap so it never dominates. */
   var lmax = Math.max(PCA.lambda[0], 1e-12);
-  /* BUG FIX (PCA arrow scaling): the original code used a fixed targetPx=280 in
-     world units, but data points are rendered at px[i] * sf world units
-     (sf = 300 / min(dataMax, 120)). When dataMax < 120 the data extent is
-     ~300 world units, so a 280-unit arrow almost filled the view; when
-     dataMax >= 120 the data extent could be 1000+ world units and the same
-     280-unit arrow became a tiny dot in the middle. Fix: scale targetPx with
-     the data extent so the arrows stay proportional to the cloud. Bounded
-     [150, 450] so they never vanish nor dominate. */
-  var dataExtent = Math.max(50, dataMax * sf);                  /* world units of the data cloud */
-  var targetPx = Math.max(150, Math.min(450, dataExtent * 0.55));
+  var targetPx = 280;   /* longest arrow = 280 px in scene space */
   function arrowEnd(vecIdx) {
     var s = Math.sqrt(PCA.lambda[vecIdx] / lmax) * targetPx;
     var v = PCA.V[vecIdx];
@@ -1342,56 +1269,35 @@ function autoLoad() {
       'USE LOAD CSV, DROP A FILE, OR PRESS DEMO DATA');
   };
   if (typeof fetch !== 'function') { fail(new Error('FETCH NOT SUPPORTED')); return; }
-
-  /* Build the URL list: an optional ?url=... override first, then the mirrors. */
-  var urls = [];
-  var m = /[?&]url=([^&]+)/.exec(location.search);
-  if (m) { try { urls.push(decodeURIComponent(m[1])); } catch (_) {} }
-  for (var i = 0; i < AUTO_URLS.length; i++) urls.push(AUTO_URLS[i]);
-
-  /* tryUrl(idx): attempt to fetch urls[idx]; on transient failure, fall through
-     to the next mirror. An AbortError (user-initiated cancel) stops the chain. */
-  function tryUrl(idx) {
-    if (stale()) return;
-    if (idx >= urls.length) {
-      fail(new Error('ALL ' + urls.length + ' AUTO URLS FAILED'));
-      return;
+  setStatus('STATUS: AUTO LOAD', 'CONNECTING: ' + AUTO_URL.replace(/^https?:\/\//, ''), '');
+  var opts = { mode: 'cors', credentials: 'omit' };
+  if (typeof AbortController === 'function') { autoAbort = new AbortController(); opts.signal = autoAbort.signal; }
+  fetch(AUTO_URL, opts).then(function (resp) {
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var total = parseInt(resp.headers.get('content-length'), 10) || 0;
+    if (!resp.body || !resp.body.getReader || typeof TextDecoder !== 'function') return resp.text();
+    var reader = resp.body.getReader(), dec = new TextDecoder('utf-8'), parts = [], got = 0;
+    function pump() {
+      return reader.read().then(function (r) {
+        if (stale()) { try { reader.cancel(); } catch (_) {} return ''; }
+        if (r.done) { parts.push(dec.decode()); return parts.join(''); }
+        got += r.value.length; parts.push(dec.decode(r.value, { stream: true }));
+        setStatus('STATUS: AUTO LOAD',
+          'DOWNLOADING ' + (got / 1048576).toFixed(1) + ' MB' +
+          (total ? ' / ' + (total / 1048576).toFixed(1) + ' MB (' + Math.min(100, Math.round(got / total * 100)) + '%)' : ''), '');
+        return pump();
+      });
     }
-    var url = urls[idx];
-    setStatus('STATUS: AUTO LOAD (' + (idx + 1) + '/' + urls.length + ')',
-      'CONNECTING: ' + url.replace(/^https?:\/\//, ''), '');
-    var opts = { mode: 'cors', credentials: 'omit' };
-    if (typeof AbortController === 'function') { autoAbort = new AbortController(); opts.signal = autoAbort.signal; }
-    fetch(url, opts).then(function (resp) {
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      var total = parseInt(resp.headers.get('content-length'), 10) || 0;
-      if (!resp.body || !resp.body.getReader || typeof TextDecoder !== 'function') return resp.text();
-      var reader = resp.body.getReader(), dec = new TextDecoder('utf-8'), parts = [], got = 0;
-      function pump() {
-        return reader.read().then(function (r) {
-          if (stale()) { try { reader.cancel(); } catch (_) {} return ''; }
-          if (r.done) { parts.push(dec.decode()); return parts.join(''); }
-          got += r.value.length; parts.push(dec.decode(r.value, { stream: true }));
-          setStatus('STATUS: AUTO LOAD (' + (idx + 1) + '/' + urls.length + ')',
-            'DOWNLOADING ' + (got / 1048576).toFixed(1) + ' MB' +
-            (total ? ' / ' + (total / 1048576).toFixed(1) + ' MB (' + Math.min(100, Math.round(got / total * 100)) + '%)' : ''), '');
-          return pump();
-        });
-      }
-      return pump();
-    }).then(function (text) {
-      if (stale()) return;
-      autoAbort = null;
-      if (!text || !text.trim()) throw new Error('SERVER RETURNED NO DATA');
-      parseCERNData(text, AUTO_LABEL, token);
-    }).catch(function (err) {
-      if (err && err.name === 'AbortError') return;          /* user cancelled: stop the chain */
-      if (stale()) return;
-      console.warn('AUTO URL ' + (idx + 1) + '/' + urls.length + ' failed: ' + (err && err.message || err));
-      tryUrl(idx + 1);                                        /* try next mirror */
-    });
-  }
-  tryUrl(0);
+    return pump();
+  }).then(function (text) {
+    if (stale()) return;
+    autoAbort = null;
+    if (!text || !text.trim()) throw new Error('SERVER RETURNED NO DATA');
+    parseCERNData(text, AUTO_LABEL, token);
+  }).catch(function (err) {
+    if (err && err.name === 'AbortError') return;
+    fail(err);
+  });
 }
 
 /* Synthetic dimuon-like events (J/psi, Upsilon, Z + continuum). Muons come from a real two-body decay,
@@ -1675,8 +1581,36 @@ var SLIDERS = [
     apply: function (v) { cutPt = v; } },
   { min: 0.2, max: 2.5, step: 0.1, dflt: 2.5, val: 2.5,
     txt: function (v) { return '|ETA| MAX ' + (v >= 2.5 ? 'OFF' : v.toFixed(1)); },
-    apply: function (v) { cutEta = v >= 2.5 ? Infinity : v; } }
+    apply: function (v) { cutEta = v >= 2.5 ? Infinity : v; } },
+  /* sweep rate: 1.0x = one full pass of a cut slider in 12 s. Its own AUTO ramps the rate up and down. */
+  { min: 0.1, max: 4, step: 0.1, dflt: 1, val: 1, noRefresh: true, autoPeriod: 24,
+    txt: function (v) { return 'SWEEP RATE ' + v.toFixed(1) + 'X'; },
+    apply: function (v) { } }
 ];
+var SWEEP_SECONDS = 12, lastAutoT = 0, lastApplyT = 0, APPLY_MS = 110;
+function setAuto(sl, on) {
+  sl.auto = on; sl.pos = sl.val; if (!sl.dir) sl.dir = 1;
+  if (sl.abtn) sl.abtn.setAttribute('class', 'btn' + (on ? ' active' : ''));
+}
+function autoStep(now) {
+  var dt = lastAutoT ? Math.min(0.1, (now - lastAutoT) / 1000) : 0; lastAutoT = now;
+  if (!dt) return;
+  var rate = SLIDERS[2].val;
+  SLIDERS.forEach(function (sl, i) {
+    if (!sl.auto || sl.drag || !sl.fill) return;
+    var range = sl.max - sl.min;
+    var speed = i === 2 ? range / sl.autoPeriod : rate * range / SWEEP_SECONDS;
+    sl.pos += sl.dir * speed * dt;
+    if (sl.pos >= sl.max) { sl.pos = sl.max; sl.dir = -1; }
+    else if (sl.pos <= sl.min) { sl.pos = sl.min; sl.dir = 1; }
+    var v = sl.min + Math.round((sl.pos - sl.min) / sl.step) * sl.step;
+    v = Math.max(sl.min, Math.min(sl.max, +v.toFixed(3)));
+    if (v === sl.val) return;
+    if (!sl.noRefresh && now - lastApplyT < APPLY_MS) return;   /* throttle the heavy rebuild */
+    sl.val = v; paintSlider(sl); sl.apply(v);
+    if (!sl.noRefresh) { lastApplyT = now; scheduleRefresh(); }
+  });
+}
 function paintSlider(sl) {
   var x = SL_X0 + (sl.val - sl.min) / (sl.max - sl.min) * (SL_X1 - SL_X0);
   sl.fill.setAttribute('x2', x); sl.knob.setAttribute('cx', x); sl.lab.textContent = sl.txt(sl.val);
@@ -1687,17 +1621,22 @@ function sliderMove(sl, e) {
   var f = Math.max(0, Math.min(1, u / tw));
   var v = sl.min + Math.round(f * (sl.max - sl.min) / sl.step) * sl.step;
   v = Math.max(sl.min, Math.min(sl.max, +v.toFixed(3)));
-  if (v !== sl.val) { sl.val = v; paintSlider(sl); sl.apply(v); scheduleRefresh(); }
+  sl.pos = v;
+  if (v !== sl.val) { sl.val = v; paintSlider(sl); sl.apply(v); if (!sl.noRefresh) scheduleRefresh(); }
 }
 function buildCuts() {
   SLIDERS.forEach(function (sl, idx) {
-    var y = 38 + idx * 22;
+    var y = 38 + idx * 22 + (idx === 2 ? 6 : 0);
     sl.lab = mk('text', { class: 'ui-dim', x: 10, y: y + 3 }, cutsG);
     mk('line', { x1: SL_X0, x2: SL_X1, y1: y, y2: y, stroke: '#00ffcc', 'stroke-width': 1, opacity: 0.35, 'pointer-events': 'none' }, cutsG);
     sl.fill = mk('line', { x1: SL_X0, x2: SL_X0, y1: y, y2: y, stroke: '#00ffcc', 'stroke-width': 2, 'pointer-events': 'none' }, cutsG);
     sl.knob = mk('circle', { cy: y, r: 5, fill: '#00ffcc', filter: 'url(#uiGlow)', 'pointer-events': 'none' }, cutsG);
     sl.hit = mk('rect', { class: 'slider-hit', x: SL_X0 - 6, y: y - 10, width: SL_X1 - SL_X0 + 12, height: 20 }, cutsG);
     sl.drag = false;
+    sl.abtn = mk('g', { class: 'btn', transform: 'translate(' + (SL_X1 + 14) + ',' + (y - 8) + ')' }, cutsG);
+    mk('rect', { width: 44, height: 16, rx: 3 }, sl.abtn);
+    mk('text', { x: 22, y: 12 }, sl.abtn, 'AUTO');
+    sl.abtn.addEventListener('click', function () { setAuto(sl, !sl.auto); });
     sl.hit.addEventListener('pointerdown', function (e) {
       e.preventDefault(); sl.drag = true;
       try { sl.hit.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1706,7 +1645,7 @@ function buildCuts() {
     sl.hit.addEventListener('pointermove', function (e) { if (sl.drag) sliderMove(sl, e); });
     var end = function (e) { sl.drag = false; try { sl.hit.releasePointerCapture(e.pointerId); } catch (_) {} };
     sl.hit.addEventListener('pointerup', end); sl.hit.addEventListener('pointercancel', end);
-    sl.hit.addEventListener('dblclick', function () { sl.val = sl.dflt; paintSlider(sl); sl.apply(sl.val); scheduleRefresh(); });
+    sl.hit.addEventListener('dblclick', function () { sl.val = sl.dflt; sl.pos = sl.val; paintSlider(sl); sl.apply(sl.val); if (!sl.noRefresh) scheduleRefresh(); });
     paintSlider(sl);
   });
 }
@@ -1935,7 +1874,7 @@ function renderObject(sf) {
 
   for (k = 0; k < m; k++) {
     var x = h.vx[k] * sf, y = h.vy[k] * sf, z = h.vz[k] * sf;
-    var y1 = y * cX - z * sX, z1 = y * sX + z * cX, x1 = x * cY - z1 * sY, z2 = x * sY + z1 * cY;
+    view(x, y, z); var x1 = VX, y1 = VY, z2 = VZ;
     var s = 600 / Math.max(10, z2 + camD);
     h.RX[k] = x1; h.RY[k] = y1; h.RZ[k] = z2; h.SX[k] = x1 * s; h.SY[k] = y1 * s;
     h.BAD[k] = (z2 + camD <= 10) ? 1 : 0;
@@ -1981,6 +1920,7 @@ function renderObject(sf) {
 
 /* ---------- single render loop ---------- */
 function render(now) {
+  autoStep(now);
   var dragging = ptrs.size > 0;
   if (autoRotate && !dragging) rotY += 0.002;
 
@@ -2018,12 +1958,289 @@ function render(now) {
 }
 
 buildCuts();
+window.addEventListener('keydown', function (e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '1' || e.key === '2' || e.key === '3') { var sl = SLIDERS[+e.key - 1]; setAuto(sl, !sl.auto); }
+  else if (e.key === 'a' || e.key === 'A') { var on = !(SLIDERS[0].auto && SLIDERS[1].auto); setAuto(SLIDERS[0], on); setAuto(SLIDERS[1], on); }
+});
 layout();
 showLegend = (W >= 900 && H_ >= 720);
 updateVisibility();
 applyColorMode();
 syncButtons();
 updateStats();
+/* ========== WALK / FLY / WEBXR ADD-ON ========== */
+var FLOOR = Y_PLANE, EYE = 170, walk = true, fly = false, table = false, xr = null;
+var pos = [0, FLOOR - EYE, 0], yaw = 0, pitch = 0.95, roll = 0, goal = null, lastT = 0, lastZ = 1, poseKey = '';
+var VX = 0, VY = 0, VZ = 0, held = {}, padPrev = [], drag = {};
+var clamp = function (v, a) { return Math.max(-a, Math.min(a, v)); };
+function view(x, y, z) {
+  if (!walk) { var a = y * cX - z * sX, b = y * sX + z * cX; VX = x * cY - b * sY; VY = a; VZ = x * sY + b * cY; return; }
+  x -= pos[0]; y -= pos[1]; z -= pos[2];
+  var c = Math.cos(yaw), s = Math.sin(yaw), r = x * c - z * s, f = x * s + z * c, cp = Math.cos(pitch), sp = Math.sin(pitch);
+  var v = y * cp + f * sp, cr = Math.cos(roll), sr = Math.sin(roll);
+  VX = r * cr - v * sr; VY = r * sr + v * cr; VZ = f * cp - y * sp; camD = 0;
+}
+proj = function (x, y, z) { view(x, y, z); PDo = VZ + camD; var k = 600 / Math.max(10, PDo); PXo = VX * k; PYo = VY * k; };
+/* walk-mode line with near-plane clipping */
+function seg(a, b) {
+  view(a[0], a[1], a[2]); var p = [VX, VY, VZ]; view(b[0], b[1], b[2]); var q = [VX, VY, VZ], N = 10;
+  if (p[2] < N && q[2] < N) return '';
+  var cut = function (u, v) { var t = (N - u[2]) / (v[2] - u[2]); return [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t, N]; };
+  if (p[2] < N) p = cut(p, q); else if (q[2] < N) q = cut(q, p);
+  return 'M' + (p[0] * 600 / p[2]).toFixed(1) + ',' + (p[1] * 600 / p[2]).toFixed(1) + 'L' + (q[0] * 600 / q[2]).toFixed(1) + ',' + (q[1] * 600 / q[2]).toFixed(1);
+}
+function hexPts(h) { return HEX_A.map(function (a) { return [hexCenters[h].x + a.c, FLOOR, hexCenters[h].z + a.s]; }); }
+var sc = function (v, f) { return [v[0] * f, v[1] * f, v[2] * f]; }, O = [0, 0, 0];
+var floor0 = buildFloor, radar0 = buildRadar, data0 = renderData, sel0 = renderSel, hull0 = renderHull2D;
+buildFloor = function () {
+  if (!walk) return floor0();
+  var d = '', h, i, p;
+  for (h = 0; h < hexCenters.length; h++) for (p = hexPts(h), i = 0; i < 6; i++) d += seg(p[i], p[(i + 1) % 6]);
+  hexFloor.setAttribute('d', d);
+};
+buildRadar = function () {
+  if (!walk) return radar0();
+  sweepAngle += 0.02;
+  radarSweep.setAttribute('d', seg([0, FLOOR, 0], [Math.cos(sweepAngle) * 800, FLOOR, Math.sin(sweepAngle) * 800]));
+};
+renderData = function (sf, stride, v0, v1) {
+  if (!walk) return data0(sf, stride, v0, v1);
+  var nb = colorMode === 0 ? 0 : (colorMode === 1 ? 5 : 24), bs = [], v = '', d = '', i, which = colorMode === 1 ? bMass : bPair;
+  for (i = 0; i < nb; i++) bs.push('');
+  stride = Math.max(stride, Math.ceil((v1 - v0) / 8000));
+  for (i = v0; i < v1; i += stride) {
+    var e = [px[i] * sf, py[i] * sf, pz[i] * sf], s = seg(O, e);
+    if (nb) bs[which[i]] += s; else v += s;
+    proj(e[0], e[1], e[2]); if (PDo > 10) d += 'M' + PXo.toFixed(1) + ',' + PYo.toFixed(1) + 'h3v3h-3Z';
+  }
+  vectorPath.setAttribute('d', v); vectorBloom.setAttribute('d', heavyData ? '' : v);
+  for (i = 0; i < 24; i++) BP[i].setAttribute('d', i < nb ? bs[i] : '');
+  pointPath.setAttribute('d', d);
+};
+renderSel = function (sf) {
+  sel0(sf);
+  if (!walk || selEv < 0 || !scanMode || !vev[selEv]) return;
+  var ev = vev[selEv];
+  [[hl1, selWhich === 1 ? ev.p1 : ev.p2], [hl2, selWhich === 1 ? ev.p2 : ev.p1]].forEach(function (h) {
+    var m = h[1] && seg(O, sc(h[1], sf)).match(/-?[\d.]+/g);
+    if (!m) return h[0].setAttribute('display', 'none');
+    ['x1', 'y1', 'x2', 'y2'].forEach(function (k, i) { h[0].setAttribute(k, m[i]); });
+  });
+};
+renderHull2D = function (sf) { if (walk) hullGroup.setAttribute('display', 'none'); else hull0(sf); };
+/* ---------- event table ---------- */
+function rows() {
+  var at = selEv >= 0 && vev[selEv] ? selEv : 0, first = at - at % 10;
+  var p = function (v, n) { v = v == null || !isFinite(v) ? '-' : v.toFixed(n); while (v.length < 8) v = ' ' + v; return v; };
+  var out = [(dataLabel || 'NO DATA') + '  ' + vev.length + '/' + events.length + ' EVENTS  ' + selSummary(), '   ROW    MASS     PT1     PT2    ETA1    ETA2  Q1/Q2'];
+  for (var i = first; i < Math.min(first + 10, vev.length); i++) {
+    var e = vev[i];
+    out.push((i === selEv ? '>' : ' ') + p(i, 0).slice(3) + p(e.mass, 3) + p(e.pt1, 2) + p(e.pt2, 2) + p(e.eta1, 2) + p(e.eta2, 2) + '  ' + (e.q1 || '-') + '/' + (e.q2 || '-'));
+  }
+  return out;
+}
+var tableG = document.createElementNS(SVGNS, 'g'); $('ui-btns').parentNode.appendChild(tableG);
+tableG.setAttribute('pointer-events', 'none');
+function drawTable() {
+  if (!table) { tableG.innerHTML = ''; return; }
+  var h = '<rect class="panel-bg" x="-215" y="-8" width="430" height="180" rx="4"/>';
+  rows().forEach(function (t, i) { h += '<text class="info-text" xml:space="preserve" style="white-space:pre;font-size:' + (i ? 11 : 9) + 'px" x="-200" y="' + (12 + i * 13) + '">' + t.replace(/</g, '&lt;') + '</text>'; });
+  tableG.innerHTML = h; tableG.setAttribute('transform', 'translate(0,' + (H_ / 2 - 280) + ')');
+}
+function pickRow(n) {
+  if (!vev.length) return;
+  var i = selEv < 0 ? 0 : (selEv + n + vev.length) % vev.length;
+  if (!scanMode) toggleScanMode();
+  table = true; sliceStart = i - i % MAX_SCAN; selEv = i; selWhich = 1; selDirty = true; lastKey = '';
+  updateInfo(); updateStats();
+}
+/* ---------- movement actions ---------- */
+function toFloor() { walk = true; fly = false; goal = null; pos = [0, FLOOR - EYE, 0]; yaw = roll = 0; pitch = 0.95; lastKey = ''; syncButtons(); }
+function toCentre() { walk = true; fly = true; goal = [0, 0, 0]; lastKey = ''; syncButtons(); }
+function toggleView() { walk = !walk; if (walk) autoRotate = false; lastKey = ''; objDirty = true; syncButtons(); }
+[['view', 'WALK / ORBIT', toggleView], ['centre', 'GO TO COLLISION', function () { if (xr) xrGo([0, 3.5, 0]); else toCentre(); }],
+ ['home', 'FLOOR CENTRE', toFloor], ['table', 'CSV TABLE', function () { table = !table; }], ['vr', 'ENTER VR', enterVR]].forEach(function (a) {
+  var g = document.createElementNS(SVGNS, 'g'), r = document.createElementNS(SVGNS, 'rect'), t = document.createElementNS(SVGNS, 'text');
+  g.setAttribute('class', 'btn'); r.setAttribute('height', 30); t.setAttribute('y', 19); g.appendChild(r); g.appendChild(t);
+  var def = { id: a[0], label: a[1], fn: a[2], g: g, r: r, t: t }; sizeBtn(def); g.addEventListener('click', a[2]); BTNS.push(def); uiBtns.appendChild(g);
+});
+/* ---------- flat-screen input ---------- */
+window.addEventListener('keydown', function (e) { held[e.code] = 1; if (/^Arrow/.test(e.code)) e.preventDefault(); if (e.code === 'KeyG') { if (xr) xrGo([0, 3.5, 0]); else toCentre(); } if (e.code === 'KeyH') { if (xr) toXRFloor(); else toFloor(); } if (e.code === 'KeyV' && !e.repeat) toggleView(); });
+window.addEventListener('keyup', function (e) { held[e.code] = 0; });
+window.addEventListener('blur', function () { held = {}; });
+svg.addEventListener('pointerdown', function (e) { drag[e.pointerId] = [e.clientX, e.clientY]; });
+svg.addEventListener('pointermove', function (e) {
+  var p = drag[e.pointerId]; if (!walk || !p || !ptrs.has(e.pointerId) || ptrs.size > 1) return;
+  yaw += (e.clientX - p[0]) * 0.005; pitch = clamp(pitch - (e.clientY - p[1]) * 0.005, 1.55); drag[e.pointerId] = [e.clientX, e.clientY];
+});
+var dz = function (v) { return Math.abs(v || 0) > 0.15 ? v : 0; };
+function move(dt) {
+  var k = function (a, b) { return (held[a] ? 1 : 0) - (held[b] ? 1 : 0); };
+  var mx = k('ArrowRight', 'ArrowLeft'), mz = k('ArrowUp', 'ArrowDown'), lx = k('KeyL', 'KeyJ'), ly = k('KeyI', 'KeyK'), up = k('KeyR', 'KeyF'), rl = k('KeyE', 'KeyQ'), fast = 1;
+  var g = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).find(function (p) { return p; });
+  if (g) {
+    var b = function (n) { return g.buttons[n] ? g.buttons[n].value : 0; }, tap = function (n) { return g.buttons[n] && g.buttons[n].pressed && !padPrev[n]; };
+    mx += dz(g.axes[0]); mz -= dz(g.axes[1]); lx += dz(g.axes[2]); ly -= dz(g.axes[3]); up += b(7) - b(6); rl += b(5) - b(4); if (b(10)) fast = 3;
+    if (tap(0)) { fly = !fly; goal = null; if (!fly) pos[1] = FLOOR - EYE; }
+    if (tap(1)) toggleView(); if (tap(2)) toggleObject(); if (tap(3)) toCentre(); if (tap(9)) toFloor(); if (tap(8)) table = !table;
+    if (tap(12)) pickRow(-1); if (tap(13)) pickRow(1); if (tap(14)) cycleSign(); if (tap(15)) cycleColor();
+    padPrev = g.buttons.map(function (q) { return q.pressed; });
+  }
+  var dzoom = Math.log(targetZoom / lastZ); lastZ = targetZoom;
+  if (!walk) { rotY += lx * dt * 1.5; rotX = Math.max(0.05, Math.min(1.49, rotX + ly * dt)); if (mz) targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetZoom * (1 + mz * dt))); return; }
+  autoRotate = false;
+  yaw += lx * dt * 2; pitch = clamp(pitch + ly * dt * 1.5, 1.55); roll += rl * dt * 1.5;
+  if (up) fly = true;
+  var f = mz * 280 * fast * dt + dzoom * 150, r = mx * 280 * fast * dt, c = Math.cos(yaw), s = Math.sin(yaw), cp = fly ? Math.cos(pitch) : 1;
+  if (f || r || up) goal = null;
+  pos[0] += r * c + f * s * cp; pos[2] += -r * s + f * c * cp;
+  pos[1] += fly ? -f * Math.sin(pitch) - up * 220 * fast * dt : 0;
+  pos = [clamp(pos[0], 1500), Math.max(-1200, Math.min(FLOOR - 20, pos[1])), clamp(pos[2], 1500)];
+  if (goal) { var t = Math.min(1, dt * 3); pos = pos.map(function (v, i) { return v + (goal[i] - v) * t; }); if (Math.hypot(pos[0], pos[1], pos[2]) < 1) { pos = [0, 0, 0]; goal = null; } }
+}
+var render0 = render;
+render = function (now) {
+  var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now;
+  if (xr) { requestAnimationFrame(render); return; }
+  if (pcaMode) walk = false;
+  move(dt);
+  var key = walk + pos.join() + yaw + ',' + pitch + ',' + roll;
+  if (key !== poseKey) { poseKey = key; lastKey = ''; objDirty = true; }
+  drawTable(); render0(now);
+};
+/* ---------- WebXR (WebGL, same data as the SVG view) ---------- */
+var gl, P, T, buf = {}, sig = [], rig = [0, 0, 0], turn = 0, headW = null, headL = [0, 1.6, 0], xrT = 0, prevXR = {}, recentre = false, ref, panel, tex, panelAt = 0, pending = null;
+function program(vs, fs) { var p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (a) { var s = gl.createShader(a[0]); gl.shaderSource(s, a[1]); gl.compileShader(s); gl.attachShader(p, s); }); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'c'); gl.linkProgram(p); return p; }
+function initGL() {
+  if (gl) return;
+  gl = document.createElementNS(XHTML, 'canvas').getContext('webgl', { xrCompatible: true, antialias: true });
+  P = program('attribute vec3 p,c;uniform mat4 m;varying vec3 v;void main(){gl_Position=m*vec4(p,1.);gl_PointSize=3.;v=c;}', 'precision mediump float;varying vec3 v;uniform float a;void main(){gl_FragColor=vec4(v*a,1.);}');
+  T = program('attribute vec3 p;attribute vec2 c;uniform mat4 m;varying vec2 v;void main(){gl_Position=m*vec4(p,1.);v=c;}', 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
+  panel = document.createElementNS(XHTML, 'canvas'); panel.width = 1024; panel.height = 512;
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  ['line', 'dot', 'tri', 'quad'].forEach(function (k) { buf[k] = { b: gl.createBuffer(), n: 0 }; });
+  var q = [-.95, 1.45, -1.3, 0, 0, -.15, 1.45, -1.3, 1, 0, -.95, 1.05, -1.3, 0, 1, -.15, 1.05, -1.3, 1, 1];
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.quad.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW);
+}
+function upload(k, a) { gl.bindBuffer(gl.ARRAY_BUFFER, buf[k].b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); buf[k].n = a.length / 6; }
+function rgb(i, t) {
+  if (colorMode === 1) { var h = MASS_COL[bMass[i]]; return [1, 3, 5].map(function (n) { return parseInt(h.substr(n, 2), 16) / 255; }); }
+  if (colorMode === 2) { var u = bPair[i] * 137.5 % 360; return [0, 8, 4].map(function (n) { var k = (n + u / 30) % 12; return 0.6 - 0.32 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }); }
+  return [1, Math.max(0, 1 - t * 1.1), Math.max(0, 1 - t * 6)];
+}
+function build() {
+  var now = [vev, colorMode, HULL, objOn, selEv, scanMode];
+  if (now.every(function (v, i) { return v === sig[i]; })) return; sig = now;
+  var L = [], D = [], F = [], sf = scaleFactor(), put = function (a, p, c) { a.push(p[0], p[1], p[2], c[0], c[1], c[2]); };
+  for (var h = 0; h < hexCenters.length; h++) for (var p = hexPts(h), i = 0; i < 6; i++) { put(L, p[i], [0, .3, .45]); put(L, p[(i + 1) % 6], [0, .3, .45]); }
+  var n = px.length, step = Math.max(1, Math.ceil(n / 30000)), dots = Math.max(4, Math.min(60, Math.floor(200000 / (n / step || 1))));
+  for (i = 0; i < n; i += step) {
+    var e = [px[i] * sf, py[i] * sf, pz[i] * sf];
+    put(L, O, rgb(i, 0)); put(L, e, rgb(i, .7));
+    for (var j = 1; j <= dots; j++) put(D, sc(e, j / dots), rgb(i, j / dots * .7));
+  }
+  if (scanMode && vev[selEv]) [vev[selEv].p1, vev[selEv].p2].forEach(function (v, k) { if (v) for (var j = 0; j <= 300; j++) put(D, sc(v, sf * j / 300), k ? [1, .8, 0] : [1, 1, 1]); });
+  if (objOn && HULL) for (i = 0; i < HULL.nF * 3; i += 3) {
+    var t = [0, 1, 2].map(function (k) { var v = HULL.T[i + k]; return [HULL.vx[v] * sf, HULL.vy[v] * sf, HULL.vz[v] * sf]; });
+    t.forEach(function (a, k) { put(F, a, [0, .5, .4]); put(L, a, [0, 1, .8]); put(L, t[(k + 1) % 3], [0, 1, .8]); });
+  }
+  upload('line', L); upload('dot', D); upload('tri', F);
+}
+function mul(a, b) { var o = new Float32Array(16); for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) for (var k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }
+function rot(v) { var c = Math.cos(turn), s = Math.sin(turn); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
+function xrGo(t) { var h = rot(headL); pending = [t[0] - h[0], t[1] - h[1], t[2] - h[2]]; }
+function xrInput(dt, pose) {
+  var m = pose.transform.matrix; headL = [m[12], m[13], m[14]];
+  if (recentre) { var o = rot(headL); rig = [-o[0], 0, -o[2]]; recentre = false; }
+  var f = rot([-m[8], -m[9], -m[10]]), r = rot([m[0], m[1], m[2]]);
+  Array.from(xr.inputSources).forEach(function (src) {
+    var g = src.gamepad; if (!g || g.mapping !== 'xr-standard' && g.mapping !== undefined) return;
+    var left = src.handedness !== 'right', n = g.axes.length > 3 ? 2 : 0, x = dz(g.axes[n]), y = dz(g.axes[n + 1]), was = prevXR[src.handedness] || [];
+    var down = function (n) { return !!(g.buttons[n] && g.buttons[n].pressed); }, tap = function (n) { return down(n) && !was[n]; };
+    var v = (down(1) ? 4 : 1.5) * dt;
+    if (left) { for (var i = 0; i < 3; i++) rig[i] += (r[i] * x - f[i] * y) * v; if (tap(0)) cycleSign(); if (tap(4)) toXRFloor(); if (tap(5)) pickRow(-1); if (tap(3)) table = !table; }
+    else {
+      var h = rot(headL), at = [rig[0] + h[0], rig[2] + h[2]]; turn -= x * 1.6 * dt; h = rot(headL); rig[0] = at[0] - h[0]; rig[2] = at[1] - h[2];
+      rig[1] -= y * v; if (tap(0)) cycleColor(); if (tap(4)) xrGo([0, 3.5, 0]); if (tap(5)) pickRow(1); if (tap(3)) toggleObject();
+    }
+    if (x || y) pending = null;
+    prevXR[src.handedness] = g.buttons.map(function (q) { return q.pressed; });
+  });
+  xrPadKeys(dt, f, r);
+  if (pending) { var k = Math.min(1, dt * 3); rig = rig.map(function (v, i) { return v + (pending[i] - v) * k; }); if (Math.hypot(rig[0] - pending[0], rig[1] - pending[1], rig[2] - pending[2]) < .005) { rig = pending; pending = null; } }
+}
+function toXRFloor() { rig = [0, 0, 0]; turn = 0; pending = null; recentre = true; }
+/* Bluetooth/USB gamepad and keyboard inside VR (headset controllers are handled above) */
+function xrPadKeys(dt, f, r) {
+  var other = function (g) { return g && g.mapping !== 'xr-standard' && g.mapping !== undefined; };
+  var pads = Array.from(xr.inputSources).map(function (s) { return s.gamepad; }).filter(other);
+  if (!pads.length && navigator.getGamepads) pads = Array.from(navigator.getGamepads()).filter(function (g) { return other(g) && g.connected !== false; });
+  var k = function (a, b) { return (held[a] ? 1 : 0) - (held[b] ? 1 : 0); };
+  var x = k('ArrowRight', 'ArrowLeft'), y = k('ArrowDown', 'ArrowUp'), tx = k('KeyL', 'KeyJ'), ty = k('KeyF', 'KeyR') + k('KeyK', 'KeyI');
+  var down = function (n) { return pads.some(function (g) { return !!(g.buttons[n] && g.buttons[n].pressed); }); };
+  var val = function (n) { return pads.reduce(function (m, g) { return Math.max(m, g.buttons[n] ? g.buttons[n].value : 0); }, 0); };
+  var tap = function (n) { return down(n) && !padPrev[n]; };
+  pads.forEach(function (g) { x += dz(g.axes[0]); y += dz(g.axes[1]); tx += dz(g.axes[2]); ty += dz(g.axes[3]); });
+  ty += val(6) - val(7);
+  x = clamp(x, 1); y = clamp(y, 1); tx = clamp(tx, 1); ty = clamp(ty, 1);
+  var v = (down(10) || down(5) || held.ShiftLeft || held.ShiftRight ? 4 : 1.5) * dt;
+  for (var i = 0; i < 3; i++) rig[i] += (r[i] * x - f[i] * y) * v;
+  if (tx) { var h = rot(headL), at = [rig[0] + h[0], rig[2] + h[2]]; turn -= tx * 1.6 * dt; h = rot(headL); rig[0] = at[0] - h[0]; rig[2] = at[1] - h[2]; }
+  rig[1] -= ty * v;
+  if (x || y || tx || ty) pending = null;
+  if (tap(0) || tap(3)) xrGo([0, 3.5, 0]); if (tap(1) || tap(9)) toXRFloor(); if (tap(2)) toggleObject(); if (tap(8)) table = !table;
+  if (tap(12)) pickRow(-1); if (tap(13)) pickRow(1); if (tap(14)) cycleSign(); if (tap(15)) cycleColor();
+  padPrev = []; for (i = 0; i < 17; i++) padPrev[i] = down(i);
+}
+function paint() {
+  var c = panel.getContext('2d'); c.fillStyle = '#00140f'; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#0fc'; c.font = '26px monospace';
+  (table ? rows() : ['Left stick: move and fly where you look', 'Right stick: turn, rise and sink. Grip: faster', 'A: go to collision   X: floor centre', 'B: next event   Y: previous event', 'Right trigger: colour   Left trigger: sign', 'Right stick click: 3D object', 'Left stick click: CSV table', 'Gamepad: left stick move, right stick turn/up/down, A collision, B floor', 'Keys: arrows move, J/L turn, R/F up/down, G collision, H floor']).forEach(function (t, i) { c.fillText(t, 20, 40 + i * 38, 990); });
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panel);
+}
+function xrFrame(time, frame) {
+  if (!xr) return; xr.requestAnimationFrame(xrFrame);
+  var dt = xrT ? Math.min(.05, (time - xrT) / 1000) : 0; xrT = time; autoStep(time);
+  var pose = frame.getViewerPose(ref); if (!pose) return;
+  xrInput(dt, pose); build(); if (time - panelAt > 250) { panelAt = time; paint(); }
+  var layer = xr.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  var c = Math.cos(turn), s = Math.sin(turn), h = rot([-rig[0], -rig[1], -rig[2]]);
+  turn = -turn; h = rot([-rig[0], -rig[1], -rig[2]]); turn = -turn;
+  var inv = new Float32Array([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, h[0], h[1], h[2], 1]);
+  var world = mul(inv, new Float32Array([.01, 0, 0, 0, 0, -.01, 0, 0, 0, 0, -.01, 0, 0, 3.5, 0, 1]));
+  pose.views.forEach(function (v) {
+    var p = layer.getViewport(v); gl.viewport(p.x, p.y, p.width, p.height);
+    var vp = mul(v.projectionMatrix, v.transform.inverse.matrix);
+    gl.useProgram(P); gl.uniformMatrix4fv(gl.getUniformLocation(P, 'm'), false, mul(vp, world));
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    [['tri', gl.TRIANGLES, .15], ['line', gl.LINES, .55], ['dot', gl.POINTS, .9]].forEach(function (d) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf[d[0]].b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform1f(gl.getUniformLocation(P, 'a'), d[2]); gl.drawArrays(d[1], 0, buf[d[0]].n);
+    });
+    gl.disable(gl.BLEND); gl.useProgram(T); gl.uniformMatrix4fv(gl.getUniformLocation(T, 'm'), false, vp); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.quad.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  });
+}
+function enterVR() {
+  if (!navigator.xr) return setStatus('STATUS: NO WEBXR IN THIS BROWSER', 'OPEN OVER HTTPS IN A HEADSET BROWSER');
+  navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }).then(function (s) {
+    initGL();
+    return gl.makeXRCompatible().then(function () {
+      s.updateRenderState({ baseLayer: new XRWebGLLayer(s, gl), depthNear: .02, depthFar: 100 });
+      return s.requestReferenceSpace('local-floor').catch(function () { return s.requestReferenceSpace('local').then(function (r) { return r.getOffsetReferenceSpace(new XRRigidTransform({ y: -1.6 })); }); });
+    }).then(function (r) {
+      ref = r; xr = s; xrT = 0; sig = []; toXRFloor();
+      /* pinch / gaze-tap for headsets without controllers */
+      s.addEventListener('select', function (e) { if (e.inputSource.gamepad) return; var h = rot(headL); if (Math.hypot(rig[0] + h[0], rig[1], rig[2] + h[2]) < .1) xrGo([0, 3.5, 0]); else toXRFloor(); });
+      s.addEventListener('end', function () { xr = null; lastKey = ''; });
+      s.requestAnimationFrame(xrFrame);
+    });
+  }).catch(function (err) { setStatus('STATUS: VR DID NOT START', String(err.message || err).toUpperCase()); });
+}
+helpEl.textContent = 'ARROWS MOVE  IJKL LOOK  R/F UP/DOWN  Q/E ROLL  G COLLISION  H FLOOR  V VIEW';
+syncButtons();
 requestAnimationFrame(render);
 if (/[?&]noauto\b/.test(location.search)) setStatus('STATUS: AWAITING DATA', 'AUTO LOAD OFF: LOAD A CSV/TXT, DROP A FILE, OR PRESS DEMO DATA');
 else autoLoad();
