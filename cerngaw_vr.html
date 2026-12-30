@@ -2068,7 +2068,7 @@ function toggleView() { walk = !walk; if (walk) autoRotate = false; lastKey = ''
   var def = { id: a[0], label: a[1], fn: a[2], g: g, r: r, t: t }; sizeBtn(def); g.addEventListener('click', a[2]); BTNS.push(def); uiBtns.appendChild(g);
 });
 /* ---------- flat-screen input ---------- */
-window.addEventListener('keydown', function (e) { held[e.code] = 1; if (/^Arrow/.test(e.code)) e.preventDefault(); if (e.code === 'KeyG') toCentre(); if (e.code === 'KeyH') toFloor(); if (e.code === 'KeyV' && !e.repeat) toggleView(); });
+window.addEventListener('keydown', function (e) { held[e.code] = 1; if (/^Arrow/.test(e.code)) e.preventDefault(); if (e.code === 'KeyG') { if (xr) xrGo([0, 3.5, 0]); else toCentre(); } if (e.code === 'KeyH') { if (xr) toXRFloor(); else toFloor(); } if (e.code === 'KeyV' && !e.repeat) toggleView(); });
 window.addEventListener('keyup', function (e) { held[e.code] = 0; });
 window.addEventListener('blur', function () { held = {}; });
 svg.addEventListener('pointerdown', function (e) { drag[e.pointerId] = [e.clientX, e.clientY]; });
@@ -2112,7 +2112,7 @@ render = function (now) {
   drawTable(); render0(now);
 };
 /* ---------- WebXR (WebGL, same data as the SVG view) ---------- */
-var gl, P, T, buf = {}, sig = [], rig = [0, 0, 0], turn = 0, headW = null, headL = [0, 1.6, 0], xrT = 0, prevXR = {}, ref, panel, tex, panelAt = 0, pending = null;
+var gl, P, T, buf = {}, sig = [], rig = [0, 0, 0], turn = 0, headW = null, headL = [0, 1.6, 0], xrT = 0, prevXR = {}, recentre = false, ref, panel, tex, panelAt = 0, pending = null;
 function program(vs, fs) { var p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (a) { var s = gl.createShader(a[0]); gl.shaderSource(s, a[1]); gl.compileShader(s); gl.attachShader(p, s); }); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'c'); gl.linkProgram(p); return p; }
 function initGL() {
   if (gl) return;
@@ -2155,10 +2155,11 @@ function rot(v) { var c = Math.cos(turn), s = Math.sin(turn); return [v[0] * c +
 function xrGo(t) { var h = rot(headL); pending = [t[0] - h[0], t[1] - h[1], t[2] - h[2]]; }
 function xrInput(dt, pose) {
   var m = pose.transform.matrix; headL = [m[12], m[13], m[14]];
+  if (recentre) { var o = rot(headL); rig = [-o[0], 0, -o[2]]; recentre = false; }
   var f = rot([-m[8], -m[9], -m[10]]), r = rot([m[0], m[1], m[2]]);
   Array.from(xr.inputSources).forEach(function (src) {
-    var g = src.gamepad; if (!g) return;
-    var left = src.handedness === 'left', x = dz(g.axes[2]), y = dz(g.axes[3]), was = prevXR[src.handedness] || [];
+    var g = src.gamepad; if (!g || g.mapping !== 'xr-standard' && g.mapping !== undefined) return;
+    var left = src.handedness !== 'right', n = g.axes.length > 3 ? 2 : 0, x = dz(g.axes[n]), y = dz(g.axes[n + 1]), was = prevXR[src.handedness] || [];
     var down = function (n) { return !!(g.buttons[n] && g.buttons[n].pressed); }, tap = function (n) { return down(n) && !was[n]; };
     var v = (down(1) ? 4 : 1.5) * dt;
     if (left) { for (var i = 0; i < 3; i++) rig[i] += (r[i] * x - f[i] * y) * v; if (tap(0)) cycleSign(); if (tap(4)) toXRFloor(); if (tap(5)) pickRow(-1); if (tap(3)) table = !table; }
@@ -2169,12 +2170,35 @@ function xrInput(dt, pose) {
     if (x || y) pending = null;
     prevXR[src.handedness] = g.buttons.map(function (q) { return q.pressed; });
   });
+  xrPadKeys(dt, f, r);
   if (pending) { var k = Math.min(1, dt * 3); rig = rig.map(function (v, i) { return v + (pending[i] - v) * k; }); if (Math.hypot(rig[0] - pending[0], rig[1] - pending[1], rig[2] - pending[2]) < .005) { rig = pending; pending = null; } }
 }
-function toXRFloor() { rig = [0, 0, 0]; turn = 0; pending = null; }
+function toXRFloor() { rig = [0, 0, 0]; turn = 0; pending = null; recentre = true; }
+/* Bluetooth/USB gamepad and keyboard inside VR (headset controllers are handled above) */
+function xrPadKeys(dt, f, r) {
+  var other = function (g) { return g && g.mapping !== 'xr-standard' && g.mapping !== undefined; };
+  var pads = Array.from(xr.inputSources).map(function (s) { return s.gamepad; }).filter(other);
+  if (!pads.length && navigator.getGamepads) pads = Array.from(navigator.getGamepads()).filter(function (g) { return other(g) && g.connected !== false; });
+  var k = function (a, b) { return (held[a] ? 1 : 0) - (held[b] ? 1 : 0); };
+  var x = k('ArrowRight', 'ArrowLeft'), y = k('ArrowDown', 'ArrowUp'), tx = k('KeyL', 'KeyJ'), ty = k('KeyF', 'KeyR') + k('KeyK', 'KeyI');
+  var down = function (n) { return pads.some(function (g) { return !!(g.buttons[n] && g.buttons[n].pressed); }); };
+  var val = function (n) { return pads.reduce(function (m, g) { return Math.max(m, g.buttons[n] ? g.buttons[n].value : 0); }, 0); };
+  var tap = function (n) { return down(n) && !padPrev[n]; };
+  pads.forEach(function (g) { x += dz(g.axes[0]); y += dz(g.axes[1]); tx += dz(g.axes[2]); ty += dz(g.axes[3]); });
+  ty += val(6) - val(7);
+  x = clamp(x, 1); y = clamp(y, 1); tx = clamp(tx, 1); ty = clamp(ty, 1);
+  var v = (down(10) || down(5) || held.ShiftLeft || held.ShiftRight ? 4 : 1.5) * dt;
+  for (var i = 0; i < 3; i++) rig[i] += (r[i] * x - f[i] * y) * v;
+  if (tx) { var h = rot(headL), at = [rig[0] + h[0], rig[2] + h[2]]; turn -= tx * 1.6 * dt; h = rot(headL); rig[0] = at[0] - h[0]; rig[2] = at[1] - h[2]; }
+  rig[1] -= ty * v;
+  if (x || y || tx || ty) pending = null;
+  if (tap(0) || tap(3)) xrGo([0, 3.5, 0]); if (tap(1) || tap(9)) toXRFloor(); if (tap(2)) toggleObject(); if (tap(8)) table = !table;
+  if (tap(12)) pickRow(-1); if (tap(13)) pickRow(1); if (tap(14)) cycleSign(); if (tap(15)) cycleColor();
+  padPrev = []; for (i = 0; i < 17; i++) padPrev[i] = down(i);
+}
 function paint() {
   var c = panel.getContext('2d'); c.fillStyle = '#00140f'; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#0fc'; c.font = '26px monospace';
-  (table ? rows() : ['Left stick: move and fly where you look', 'Right stick: turn, rise and sink. Grip: faster', 'A: go to collision   X: floor centre', 'B: next event   Y: previous event', 'Right trigger: colour   Left trigger: sign', 'Right stick click: 3D object', 'Left stick click: CSV table']).forEach(function (t, i) { c.fillText(t, 20, 40 + i * 38, 990); });
+  (table ? rows() : ['Left stick: move and fly where you look', 'Right stick: turn, rise and sink. Grip: faster', 'A: go to collision   X: floor centre', 'B: next event   Y: previous event', 'Right trigger: colour   Left trigger: sign', 'Right stick click: 3D object', 'Left stick click: CSV table', 'Gamepad: left stick move, right stick turn/up/down, A collision, B floor', 'Keys: arrows move, J/L turn, R/F up/down, G collision, H floor']).forEach(function (t, i) { c.fillText(t, 20, 40 + i * 38, 990); });
   gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panel);
 }
 function xrFrame(time, frame) {
@@ -2211,7 +2235,7 @@ function enterVR() {
     }).then(function (r) {
       ref = r; xr = s; xrT = 0; sig = []; toXRFloor();
       /* pinch / gaze-tap for headsets without controllers */
-      s.addEventListener('select', function (e) { if (e.inputSource.gamepad) return; if (Math.hypot(rig[0], rig[1], rig[2]) < .1) xrGo([0, 3.5, 0]); else toXRFloor(); });
+      s.addEventListener('select', function (e) { if (e.inputSource.gamepad) return; var h = rot(headL); if (Math.hypot(rig[0] + h[0], rig[1], rig[2] + h[2]) < .1) xrGo([0, 3.5, 0]); else toXRFloor(); });
       s.addEventListener('end', function () { xr = null; lastKey = ''; });
       s.requestAnimationFrame(xrFrame);
     });
