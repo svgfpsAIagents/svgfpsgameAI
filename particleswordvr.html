@@ -470,7 +470,7 @@ function optToggle(){G.opt^=1;if(!G.opt){if(G.wdDirty){G.wdDirty=0;buildWorld(G.
 function optMove(d){G.oi=(G.oi+d+OPT.length)%OPT.length}
 function optAdj(d){OPT[G.oi][2](d)}
 function optAct(){const o=OPT[G.oi];if(G.oi===OPT.length-1)optToggle();else if(o[4])o[4]();else optAdj(1)}
-function updateOpt(){OPT.forEach((o,i)=>{const r=H.rows&&H.rows[i];if(!r)return;r[1].textContent=o[3]();r[0].setAttribute('fill',i===G.oi?'#c8102e':'#000');r[1].setAttribute('fill',i===G.oi?'#fff':'#c8102e')});if(H.rg){const off=max(0,(G.oi+1)*H.rs-(H.Y1-H.Y0));H.rg.setAttribute('transform','translate(0,'+(-off)+')')}}
+function updateOpt(){OPT.forEach((o,i)=>{const r=H.rows&&H.rows[i];if(!r)return;r[1].textContent=o[3]();r[0].setAttribute('fill',i===G.oi?'#c8102e':'#000');r[1].style.fill=i===G.oi?'#fff':'#c8102e'});if(H.rg){const off=max(0,(G.oi+1)*H.rs-(H.Y1-H.Y0));H.rg.setAttribute('transform','translate(0,'+(-off)+')')}}
 
 function startGame(){G.boot=2;G.started=true;G.wt=1.5;if(G.touch){try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){const p=f.call(d);if(p&&p.catch)p.catch(()=>{})}}catch(_){}}}
 function attachInput(){const cv=$('gl');window.addEventListener('keydown',e=>{const k=e.code;
